@@ -9,12 +9,17 @@ if [[ ! -d "$LANGUAGE_DIR/.git" ]]; then
 fi
 git -C "$LANGUAGE_DIR" fetch --quiet origin "$LANGUAGE_REF"
 git -C "$LANGUAGE_DIR" checkout --quiet --detach "$LANGUAGE_REF"
+git -C "$LANGUAGE_DIR" reset --hard --quiet "$LANGUAGE_REF"
 [[ "$(git -C "$LANGUAGE_DIR" rev-parse HEAD)" == "$LANGUAGE_REF" ]]
 cp "$ROOT/runtime/pf_native.c" "$LANGUAGE_DIR/src/pf_native.c"
 cp "$ROOT/runtime/pf_native.h" "$LANGUAGE_DIR/src/pf_native.h"
+cp "$ROOT/runtime/pf_database.c" "$LANGUAGE_DIR/src/pf_database.c"
+cp "$ROOT/runtime/pf_security.c" "$LANGUAGE_DIR/src/pf_security.c"
+cp "$ROOT/runtime/pf_sqlite_api.h" "$LANGUAGE_DIR/src/pf_sqlite_api.h"
 python3 "$ROOT/tools/patch_language.py" "$LANGUAGE_DIR"
+NATIVE_LIBS="$("$ROOT/tools/detect-native-libs.sh")"
 make -C "$LANGUAGE_DIR" clean >/dev/null
-make -C "$LANGUAGE_DIR" -j"${JOBS:-2}"
+make -C "$LANGUAGE_DIR" -j"${JOBS:-2}" PF_NATIVE_LIBS="$NATIVE_LIBS"
 TEMP_BINARY="$ROOT/bin/por-pf.new.$$"
 trap 'rm -f "$TEMP_BINARY"' EXIT
 cp "$LANGUAGE_DIR/por" "$TEMP_BINARY"

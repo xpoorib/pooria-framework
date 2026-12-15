@@ -2,13 +2,17 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$ROOT/tools/build.sh"
-make -C "$ROOT/.build/pooria-language" test
+NATIVE_LIBS="$("$ROOT/tools/detect-native-libs.sh")"
+make -C "$ROOT/.build/pooria-language" test PF_NATIVE_LIBS="$NATIVE_LIBS"
 POR="$ROOT/bin/por-pf"
-for file in "$ROOT/tests/smoke.por" "$ROOT/src/Cli.por" "$ROOT/examples/"*.por "$ROOT/examples/framework-readiness/server.por"; do
+for file in "$ROOT/tests/smoke.por" "$ROOT/tests/sqlite.por" "$ROOT/tests/passwords.por" "$ROOT/tests/query_builder.por" "$ROOT/src/Cli.por" "$ROOT/src/Database.por" "$ROOT/src/Migrations.por" "$ROOT/src/QueryBuilder.por" "$ROOT/src/Auth.por" "$ROOT/examples/"*.por "$ROOT/examples/framework-readiness/server.por"; do
   "$POR" check "$file"
 done
 POR_GC_STRESS=1 "$POR" run "$ROOT/tests/smoke.por"
-for demo in core json named_routes response template validation; do
+"$POR" run "$ROOT/tests/sqlite.por"
+"$POR" run "$ROOT/tests/passwords.por"
+"$POR" run "$ROOT/tests/query_builder.por"
+for demo in core json named_routes response template validation database; do
   "$POR" run "$ROOT/examples/$demo.por" >/dev/null
 done
 "$ROOT/bin/pooria" help >/dev/null

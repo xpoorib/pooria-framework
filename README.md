@@ -2,11 +2,11 @@
 
 POORIA Framework is an early, POORIA-first application framework built on a pinned integration of the official POORIA 0.1.0 compiler and VM. Framework policy and application examples are POORIA modules; the small C host boundary supplies HTTP sockets, JSON conversion, selected OS access, URL/base64 utilities, and OS-backed random tokens.
 
-> **Status:** experimental foundation, not production-ready. Implemented and tested today: a synchronous HTTP/1.x development server, exact-method/path-parameter routes, route prefixes and named GET URL generation, response helpers, middleware, a small DI container, in-process events, JSON, basic validation, HTML escaping, safe autoescaped interpolation, CLI foundation, and automated smoke/HTTP tests. Database/ORM, authentication/password hashing, sessions, uploads, queues, and most other requested subsystems are not implemented. See [ROADMAP.md](ROADMAP.md) and [SECURITY.md](SECURITY.md).
+> **Status:** experimental foundation, not production-ready. Implemented and tested today: a synchronous HTTP/1.x development server, exact-method/path-parameter routes, route prefixes and named GET URL generation, response helpers, middleware, a small DI container, in-process events, JSON, basic validation, HTML escaping, safe autoescaped interpolation, CLI foundation, SQLite prepared queries/transactions/migrations, a validated query builder, OpenSSL scrypt password hashing, and automated integration tests. Persistent sessions, cookie security, CSRF, authorization, uploads, queues, alternate databases/ORM and most other requested subsystems are not implemented. See [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md), and the subsystem status docs.
 
 ## Quick start
 
-Requirements: POSIX environment, Git, GCC/compatible C11 compiler, Make, and Python 3. The build downloads the official POORIA repository at pinned commit `b6845b72c8e83d46e68509623aea11453e0ee3f2`, applies the PF native-registry hook, builds `por`, and saves the executable as `bin/por-pf`.
+Requirements: POSIX environment, Git, GCC/compatible C11 compiler, Make, Python 3, a linkable SQLite 3 shared library, and OpenSSL `libcrypto` with `EVP_PBE_scrypt`. The build downloads the official POORIA repository at pinned commit `b6845b72c8e83d46e68509623aea11453e0ee3f2`, applies the PF native-registry hook, builds `por`, and saves the executable as `bin/por-pf`. Native dependencies are provided by the host OS and are not bundled.
 
 ```sh
 ./tools/build.sh
@@ -68,9 +68,11 @@ This checkout is the **framework** repository; it does not change the separate `
 
 Start with [GETTING_STARTED.md](GETTING_STARTED.md), then see [EXAMPLES.md](EXAMPLES.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ROUTING.md](ROUTING.md), and [LANGUAGE_COMPATIBILITY.md](LANGUAGE_COMPATIBILITY.md). The [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) records verified builds/tests and blockers. Every subsystem document distinguishes implemented behavior from missing work.
 
-## Security note
+## Database and security status
 
-PF does not yet provide password hashing, MACs, signed cookies/tokens, SQL parameterization, CSRF protection, authorization, or persistent sessions. Do not use it for sensitive or internet-facing production services. `Security.escape_html` is for HTML text contexts only. `Native.pf_random_token` uses the host OS `/dev/urandom` interface and unpadded base64url encoding; it is not a password-hashing facility. No handwritten cryptographic hash is exposed.
+SQLite support is available through `src/Database.por`, `src/Migrations.por`, and `src/QueryBuilder.por`; password KDF wrappers are in `src/Auth.por`. See [`docs/DATABASE_CONNECTIVITY.md`](docs/DATABASE_CONNECTIVITY.md), [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md), and [`docs/SECURITY_STATUS.md`](docs/SECURITY_STATUS.md) for precise boundaries and test evidence. The database uses real host SQLite prepared statements; password KDF uses OpenSSL scrypt, not a handwritten hash.
+
+PF still lacks persistent sessions, signed cookies/tokens, CSRF protection, authorization policy, login rate limiting, and comprehensive production hardening. Do not use it for sensitive or internet-facing production services. `Security.escape_html` is for HTML text contexts only. `Native.pf_random_token` uses the host OS `/dev/urandom` interface and unpadded base64url encoding.
 
 ## License
 

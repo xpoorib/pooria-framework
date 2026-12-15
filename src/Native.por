@@ -22,3 +22,11 @@ native pf_absolute(path as Text) as Text.
 native pf_env(name as Text) as Any.
 native pf_args() as List[Text].
 native pf_exec(command as List[Text]) as Map[Text, Any].
+native pf_db_open(path as Text, busy_timeout_ms as Int) as Int.
+native pf_db_close(connection as Int).
+native pf_db_execute(connection as Int, sql as Text, params as List[Any]) as Map[Text, Any].
+native pf_db_query(connection as Int, sql as Text, params as List[Any]) as List[Any].
+native pf_db_script(connection as Int, trusted_sql as Text).
+native pf_db_version() as Int.
+native pf_password_hash(password as Text) as Text.
+native pf_password_verify(password as Text, encoded_hash as Text) as Bool.
