@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+POR="$ROOT/bin/por-pf"
+if [[ ! -x "$POR" ]]; then
+  "$ROOT/tools/build.sh"
+fi
+# PF_CLI_ARGS is a newline-delimited transport for the pinned native args
+# boundary. Empty arguments and arguments containing newlines are unsupported.
+ARGS="$(printf '%s\n' "$@")"
+export PF_ROOT="$ROOT" PF_POR="$POR" PF_CLI_ARGS="$ARGS"
+exec "$POR" run "$ROOT/src/Cli.por"

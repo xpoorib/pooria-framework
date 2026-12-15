@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned POORIA runtime and PF bridge
+        run: ./tools/build.sh
+      - name: Run framework checks and integration tests
+        run: ./tests/run.sh
