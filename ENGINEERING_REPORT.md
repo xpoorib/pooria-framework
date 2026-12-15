@@ -71,7 +71,7 @@ PF suite:
 - Console examples executed successfully.
 - TCP integration passed GET with route/query decoding, POST with JSON body, 404, duplicate/malformed content-length rejection, transfer-encoding rejection, and continued service after malformed requests.
 - The POORIA CLI `help`, `check`, and full `test` commands were exercised successfully.
-- Additional AddressSanitizer/UndefinedBehaviorSanitizer build with leak detection ran the POORIA smoke suite, HTTP integration, and CLI check without sanitizer reports.
+- Additional AddressSanitizer/UndefinedBehaviorSanitizer builds with leak detection ran the POORIA smoke suite, HTTP integration, CLI check, and the framework-readiness TCP proof without sanitizer reports.
 
 The upstream `make test` exited 0 but emitted an upstream `tests/pkg.c` format-truncation warning and an operand-stack-overflow diagnostic to stderr during its test run. These upstream messages were not suppressed or changed; all reported upstream suite summaries were zero-failure.
 
@@ -105,3 +105,7 @@ Requires Git, GCC or another C11 compiler, Make, Python 3, Bash, and POSIX socke
 ```
 
 The hello app listens on `127.0.0.1:8080`; the JSON API listens on `127.0.0.1:18089`. Console examples include `core`, `json`, `named_routes`, `response`, `template`, and `validation`. `EXAMPLES.md` lists all ten and explicitly identifies the unsupported requested example categories.
+
+## Follow-up language-readiness work
+
+The latest request targeted the separate `pooria-language` repository, while Arena has this `pooria-framework` repository checked out on a fixed active branch. I did not switch branches or claim upstream language modifications. I re-audited the pinned source in `.build/pooria-language` and added a source-evidence audit and compatibility scorecard under `docs/`, plus a real POORIA-only proof at `examples/framework-readiness/server.por`. Its live TCP integration verifies initialization, env configuration, route setup, middleware mutation, JSON response serialization, and catchable application errors. The proof and docs are now part of the PF test runner. This is meaningful framework-side validation but does not satisfy modifying compiler/runtime sources in the language repository.

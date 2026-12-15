@@ -60,6 +60,10 @@ POORIA syntax is intentionally unlike C/Java/Python: declarations use `let x be 
 - `examples/` — executable POORIA examples.
 - `docs/` — compatibility, architecture, security, and subsystem documentation.
 
+## Language readiness audit
+
+This checkout is the **framework** repository; it does not change the separate `pooria-language` repository. It pins and tests upstream POORIA at a fixed commit. See [`docs/FRAMEWORK_READINESS_AUDIT.md`](docs/FRAMEWORK_READINESS_AUDIT.md) for source-based findings, [`docs/FRAMEWORK_COMPATIBILITY.md`](docs/FRAMEWORK_COMPATIBILITY.md) for an executable feature contract, and [`examples/framework-readiness/`](examples/framework-readiness/) for a real POORIA-only HTTP proof. Language-level networking, async, and database work remains upstream and is not claimed here.
+
 ## Documentation
 
 Start with [GETTING_STARTED.md](GETTING_STARTED.md), then see [EXAMPLES.md](EXAMPLES.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ROUTING.md](ROUTING.md), and [LANGUAGE_COMPATIBILITY.md](LANGUAGE_COMPATIBILITY.md). The [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) records verified builds/tests and blockers. Every subsystem document distinguishes implemented behavior from missing work.

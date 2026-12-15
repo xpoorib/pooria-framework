@@ -4,3 +4,4 @@ bin/por-pf.new.*
 .build-*
 *.pbc
 *.log
+__pycache__/
