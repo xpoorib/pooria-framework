@@ -109,3 +109,14 @@ The hello app listens on `127.0.0.1:8080`; the JSON API listens on `127.0.0.1:18
 ## Follow-up language-readiness work
 
 The latest request targeted the separate `pooria-language` repository, while Arena has this `pooria-framework` repository checked out on a fixed active branch. I did not switch branches or claim upstream language modifications. I re-audited the pinned source in `.build/pooria-language` and added a source-evidence audit and compatibility scorecard under `docs/`, plus a real POORIA-only proof at `examples/framework-readiness/server.por`. Its live TCP integration verifies initialization, env configuration, route setup, middleware mutation, JSON response serialization, and catchable application errors. The proof and docs are now part of the PF test runner. This is meaningful framework-side validation but does not satisfy modifying compiler/runtime sources in the language repository.
+
+## Phase 2 implementation update (2026-12-15)
+
+The following scope has since been implemented and exercised in this framework checkout; this supersedes earlier statements in this report that these specific items were absent:
+
+- SQLite-only system driver through `runtime/pf_database.c` and POORIA module `src/Database.por`, using actual prepared SQLite statements and typed parameter/result conversion.
+- Explicit transactions, idempotent transactional migration runner (`src/Migrations.por`), and a validated identifier/operator query builder (`src/QueryBuilder.por`).
+- Password hash/verify wrappers in `src/Auth.por` use the system OpenSSL `EVP_PBE_scrypt` implementation and OS entropy. This is a KDF utility, not an authentication/session framework.
+- `tests/sqlite.por`, `tests/query_builder.por`, and `tests/passwords.por` are POORIA-level integration tests; `examples/database.por` is run by the full test runner.
+
+Build now requires host SQLite 3 and OpenSSL `libcrypto` with scrypt support. See `docs/DATABASE_CONNECTIVITY.md`, `docs/AUTHENTICATION.md`, and `docs/SECURITY_STATUS.md` for APIs, constraints and remaining blockers. Persistent/secure sessions, CSRF, authn/authz, rate limiting, alternate DB backends, ORM, pooling, and production readiness remain unimplemented. The repository still pins the same upstream compiler/VM and makes no claim that the upstream POORIA language now has a general DB or crypto API.

@@ -23,7 +23,8 @@ This page audits the upstream toolchain revision integrated by this framework bu
 | Filesystem | Partial | Existing `Files.por`/`natives.c` support basic whole-file and directory operations. No safe handle abstraction, path library, temp-file API or general cross-platform resource model. |
 | Networking | Partial/external | `src/http.c` is an outbound package/registry HTTP downloader. No general socket, listener, DNS, UDP, HTTP client/server public POORIA API in upstream runtime. PF's own POSIX-only native layer is outside the language repo. |
 | Async/concurrency | Missing | No async task scheduler, futures, event loop, or thread-safe VM contract. VM executes synchronously. |
-| Database | Missing | No database module/driver or prepared-statement API. The inspected public `pooria-db` snapshot has no implementation to integrate. |
+| Database | PF integration implemented (SQLite only) | `src/Database.por`, native `runtime/pf_database.c`, prepared parameters, transactions, migrations and query builder. No general upstream POORIA DB API; alternate backends/pools/async/ORM remain absent. See `DATABASE_CONNECTIVITY.md`. |
+| Password KDF | Implemented/integration-tested | `src/Auth.por` wraps OpenSSL `EVP_PBE_scrypt`; no account/auth/session framework. See `AUTHENTICATION.md` and `SECURITY_STATUS.md`. |
 | Package manager | Implemented/partial | `src/pkgman.c`, `resolver.c`, `registry.c`, `manifest.c`, `lockfile.c`, `zip.c`; local/registry workflows and integrity mechanisms have upstream tests. Does not create a PF plugin ABI. |
 | CLI | Implemented/partial | `src/cli.c`, `cmd_test.c`, `cmd_pkg.c`; `run/check/build/dis/repl/version/test/fmt/pkg`; selected features remain incomplete/stubbed. |
 | Formatter/testing | Implemented/partial | `src/fmt.c`, test command, upstream scripts. No coverage engine; do not infer from command names beyond verified CLI. |

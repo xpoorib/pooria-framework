@@ -920,8 +920,12 @@ static const NativeEntry TABLE[] = {
   {NULL, NULL, 0}
 };
 
+const NativeEntry *pf_database_find(const char *name);
+const NativeEntry *pf_security_find(const char *name);
+
 const NativeEntry *pf_native_find(const char *name) {
   for (int i = 0; TABLE[i].name; i++)
     if (strcmp(TABLE[i].name, name) == 0) return &TABLE[i];
-  return NULL;
+  const NativeEntry *entry = pf_database_find(name);
+  return entry ? entry : pf_security_find(name);
 }
