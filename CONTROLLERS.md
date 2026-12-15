@@ -1,0 +1,3 @@
+# Controllers
+
+PF has no controller base class, reflection, automatic action discovery, or controller generator. POORIA has records and functions rather than classes. The supported pattern today is to define a POORIA function (or function value) that accepts the request and route-parameter map, returns a `Response`, and register that function with `Router.get`/`post`/`put`/`delete`. See `examples/hello.por` and `examples/api.por`.

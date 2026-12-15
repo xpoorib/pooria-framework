@@ -1,0 +1,6 @@
+.build/
+bin/por-pf
+bin/por-pf.new.*
+.build-*
+*.pbc
+*.log

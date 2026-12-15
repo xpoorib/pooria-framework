@@ -1,0 +1,3 @@
+# Deployment
+
+PF is not currently a production deployment target. The server is synchronous, single-process, IPv4-only, one request per connection, lacks TLS and keep-alive, uses fixed request bounds/timeouts, and has not received a production security or load audit. For local development, run `./bin/pooria run examples/api.por` and access its documented loopback port. Do not expose it directly to the public internet. A reverse proxy does not remedy missing application-level authentication, rate limiting, secure sessions, or validation.

@@ -1,0 +1,3 @@
+# Authentication
+
+**Not implemented.** PF has no users, password hashing, login/logout, credential verification, authorization policies, role/permission system, token signing/verification, or authenticated session cookie. `Native.pf_random_token` can provide random opaque token material but there is no secure persistence, MAC, expiry, rotation, or authentication protocol around it. Do not build production authentication from this primitive.
