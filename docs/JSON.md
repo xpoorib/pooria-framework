@@ -1,0 +1,7 @@
+# JSON capability audit
+
+Upstream `src/json.c`/`json.h` contain a C JSON DOM/parser used for package metadata. It is not, by itself, a user-facing `std.json` module or POORIA value conversion API. The PF runtime separately exposes `Native.pf_json_parse` and `Native.pf_json_stringify` by converting JSON values to/from runtime values. PF smoke tests cover nested arrays/maps, booleans, numbers, stringification, and rejection of non-Text object keys; HTTP tests cover JSON request/response.
+
+PF bridge policy/limits: nesting is capped at 64; runtime `nil` maps to JSON null; non-finite numbers and unsupported value types need strict handling and additional vectors; strings with embedded NUL are rejected during stringify; only Text keys are accepted. The JSON DOM helper's parser error text is surfaced as a catchable POORIA error. This bridge is framework integration code and does not establish an upstream stdlib contract.
+
+A release-grade language JSON module should have public typed APIs, Unicode and malformed-escape vectors, number boundaries, duplicate-key policy, depth/size/resource limits, deterministic escaping/serialization rules, and fuzz/sanitizer coverage in the language repository.

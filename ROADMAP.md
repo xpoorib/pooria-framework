@@ -4,6 +4,9 @@ This roadmap is a list of unimplemented work, not a promise of support dates.
 
 ## Foundation follow-up
 
+- Keep `docs/FRAMEWORK_READINESS_AUDIT.md` synchronized with the pinned language revision; upstream compiler/runtime improvements require a separately checked-out, authorized `pooria-language` branch.
+- Promote a complete networking, portable filesystem, public JSON, and SQLite driver only after the language repository exposes tested, stable host interfaces; the current docs report blockers rather than simulating them.
+
 - Harden HTTP parsing/response semantics, expose structured request types, add more parser fuzzing, and support configurable limits/timeouts.
 - Expand tests for nested middleware, error unwinding, GC stress, headers and malformed requests.
 - Add native filesystem/status primitives only as needed and provide a broader example set.

@@ -16,6 +16,12 @@ PF does not implement TLS, authentication, authorization, secure/persistent sess
 
 No custom hash or password KDF is exposed. Adding cryptographic operations requires a vetted system/library dependency and test vectors; a handwritten implementation is expressly out of scope.
 
+## Upstream language/runtime threat boundary
+
+The pinned upstream POORIA compiler/VM provides bytecode verification and catchable runtime errors, but this does not constitute a security sandbox or a complete capability model. Applications can access the process's standard library and, when built with this PF runtime integration, powerful filesystem, process, and socket natives. Treat untrusted POORIA source as arbitrary code execution. The language runtime currently lacks async cancellation/resource scopes and application-facing authentication cryptography. Do not execute untrusted package/application code in a privileged process.
+
+The separate language-repository source was not modified in this framework branch. Source-based findings and feature limits are recorded in [`docs/FRAMEWORK_READINESS_AUDIT.md`](docs/FRAMEWORK_READINESS_AUDIT.md).
+
 ## Reporting
 
 Please report suspected vulnerabilities privately through the repository's GitHub Security Advisories feature. Do not include secrets or exploit payloads in public issues.
