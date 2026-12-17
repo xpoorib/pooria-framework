@@ -1,0 +1,8 @@
+.build/
+bin/por-pf
+bin/por-pf-legacy
+bin/por-pf.new.*
+.build-*
+*.pbc
+*.log
+__pycache__/

@@ -1,0 +1,5 @@
+# Middleware
+
+`src/Middleware.por` implements a synchronous ordered pipeline. Middleware is a function with signature `(request, next)`; it may mutate the request and call the zero-argument `next` continuation to obtain the downstream result. A terminal handler accepts the request and returns a value. `Middleware.append(stack, middleware)` adds one stage; `Middleware.run(stack, request, terminal)` executes the chain.
+
+The continuation state is stored in a module-level context stack because the current VM's closure behavior makes captured continuation state unsuitable for this implementation. The VM is single-threaded; this is not designed for concurrent request dispatch. Exception unwinding removes the active frame before propagating the error. Tests cover a one-stage pipeline; broader nesting/concurrency guarantees are not claimed.

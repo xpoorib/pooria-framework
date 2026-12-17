@@ -1,0 +1,5 @@
+# Testing
+
+Run `./bin/pooria test` or `./tests/run.sh`. The suite rebuilds the pinned compiler, checks framework/example modules, runs `tests/smoke.por` under `POR_GC_STRESS=1`, and starts the actual `examples/api.por` POORIA process for TCP-level HTTP checks. Python is test harness code only; application handlers execute in POORIA.
+
+The tests currently cover JSON value conversion, URL encode/decode, random-token format, equality helper, router parameter dispatch/groups/named URLs, container instances/factories, events, middleware, HTML escaping, template interpolation, required/text-length validation, HTTP GET/POST body/query/404, and ambiguous content-length rejection. There is no coverage instrumentation, benchmark suite, external database integration, fuzz campaign, or comprehensive security audit. Passing these tests does not imply production readiness.

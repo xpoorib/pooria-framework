@@ -1,0 +1,3 @@
+# Package Management
+
+PF does not define a separate package manifest, resolver, lockfile, integrity layer, or plugin package format. The pinned upstream POORIA distribution has its own package manager and package format, but PF has not validated or extended that tool as a framework package system. PF's native runtime build integration is pinned by commit in `tools/build.sh` and is not installed as a POORIA application dependency. See the official language repository for upstream package-manager behavior; do not assume PF plugin discovery or compatibility guarantees.

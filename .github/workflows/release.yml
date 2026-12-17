@@ -1,0 +1,22 @@
+name: Source release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify tag build and tests
+        run: ./tests/run.sh
+      - name: Create source archive
+        run: git archive --format=tar.gz --prefix="pooria-framework-${GITHUB_REF_NAME}/" HEAD > "pooria-framework-${GITHUB_REF_NAME}.tar.gz"
+      - name: Publish source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "pooria-framework-${GITHUB_REF_NAME}.tar.gz" --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
