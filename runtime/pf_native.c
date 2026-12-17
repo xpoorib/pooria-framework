@@ -922,10 +922,20 @@ static const NativeEntry TABLE[] = {
 
 const NativeEntry *pf_database_find(const char *name);
 const NativeEntry *pf_security_find(const char *name);
+#ifdef PF_WITH_POORIADB
+const NativeEntry *pf_pooriadb_find(const char *name);
+#endif
 
 const NativeEntry *pf_native_find(const char *name) {
   for (int i = 0; TABLE[i].name; i++)
     if (strcmp(TABLE[i].name, name) == 0) return &TABLE[i];
   const NativeEntry *entry = pf_database_find(name);
-  return entry ? entry : pf_security_find(name);
+  if (entry) return entry;
+  entry = pf_security_find(name);
+  if (entry) return entry;
+#ifdef PF_WITH_POORIADB
+  return pf_pooriadb_find(name);
+#else
+  return NULL;
+#endif
 }

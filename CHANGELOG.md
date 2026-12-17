@@ -2,11 +2,12 @@
 
 ## Unreleased — current POORIA framework stack
 
-- Updated the primary toolchain pin to POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c` and integrated its `Web`, `API`, and persistent `DB` modules.
-- Added POORIA modules for typed environment configuration, app bootstrap/security headers, namespaced document collections with stable IDs/transactions, schema-driven CRUD routes, and optional scrypt password helpers.
+- Pinned the POORIA language toolchain at `9260570e54ee33f0b5b4c603da2542628b23750c` and integrated its `Web` and `API` modules.
+- Pinned `pooria-db` at `d0640e66e06a90c3f00e75f7cc6b3b77adc702b7`; added a POORIA wrapper/native bridge and moved framework collection persistence to its SQL engine. The upstream engine is experimental and is not production-certified.
+- Added POORIA modules for typed environment configuration, app bootstrap/security headers, namespaced JSON collections with stable IDs/transactions, schema-driven CRUD routes, and optional scrypt password helpers.
 - Added store/API tests for rollback, collection isolation, typed schemas, numeric ordering and bounded records, plus HTTP coverage for request limits, headers/CORS, restart persistence, config rejection and GC stress.
 - Preserved and independently tested the earlier PF runtime/toolchain through `tools/build-legacy.sh` and `tests/legacy-run.sh`.
-- Documented the current boundaries: key/value DB not SQL, synchronous HTTP, no TLS/sessions/CSRF/authz, and not production-ready.
+- Documented the distinct language key/value `DB`, current experimental PooriaDB integration, synchronous HTTP limits, missing TLS/sessions/CSRF/authz, and lack of production certification.
 
 ## Unreleased — language-readiness proof and audit
 

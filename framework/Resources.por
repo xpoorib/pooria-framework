@@ -39,7 +39,7 @@ function validate_document(req as Request, schema as Map[Text, Any]) as Map[Any,
   for input_key in Collections.keys(input) do
     let key as Text be Conversion.expect_text(input_key).
     if not Collections.has(schema, key) then
-      raise "API: unknown field '" + key + "'".
+      raise "PF VALIDATION: unknown field '" + key + "'".
     end
   end
   for schema_key in Collections.keys(schema) do
@@ -50,7 +50,7 @@ function validate_document(req as Request, schema as Map[Text, Any]) as Map[Any,
     let max_length as Int be Conversion.expect_int(spec["max_length"]).
     let present as Bool be Collections.has(input, name) and input[name] != nil.
     if required and not present then
-      raise "API: missing required field '" + name + "'".
+      raise "PF VALIDATION: missing required field '" + name + "'".
     end
     if present then
       let value as Any be input[name].
@@ -59,13 +59,13 @@ function validate_document(req as Request, schema as Map[Text, Any]) as Map[Any,
         attempt
           set text_value to Conversion.expect_text(value).
         rescue problem as Error
-          raise "API: field '" + name + "' must be text".
+          raise "PF VALIDATION: field '" + name + "' must be text".
         end
         if required and Strings.trim(text_value) == "" then
-          raise "API: field '" + name + "' cannot be empty".
+          raise "PF VALIDATION: field '" + name + "' cannot be empty".
         end
         if max_length > 0 and Strings.length(text_value) > max_length then
-          raise "API: field '" + name + "' exceeds its maximum length".
+          raise "PF VALIDATION: field '" + name + "' exceeds its maximum length".
         end
         set output[name] to text_value.
       else if kind == "integer" then
@@ -73,12 +73,12 @@ function validate_document(req as Request, schema as Map[Text, Any]) as Map[Any,
         attempt
           set number to Conversion.expect_int(value).
         rescue problem as Error
-          raise "API: field '" + name + "' must be an integer".
+          raise "PF VALIDATION: field '" + name + "' must be an integer".
         end
         set output[name] to number.
       else if kind == "number" then
         if type_of(value) != "Int" and type_of(value) != "Num" then
-          raise "API: field '" + name + "' must be a number".
+          raise "PF VALIDATION: field '" + name + "' must be a number".
         end
         set output[name] to value.
       else
@@ -86,14 +86,14 @@ function validate_document(req as Request, schema as Map[Text, Any]) as Map[Any,
         attempt
           set flag to Conversion.expect_bool(value).
         rescue problem as Error
-          raise "API: field '" + name + "' must be a boolean".
+          raise "PF VALIDATION: field '" + name + "' must be a boolean".
         end
         set output[name] to flag.
       end
     end
   end
   if len(Binary.str_bytes(JSON.stringify(output))) > 3400 then
-    raise "API: encoded record is too large for the current page-backed database".
+    raise "PF VALIDATION: encoded record exceeds the framework's 3400-byte document limit".
   end
   return output.
 end

@@ -27,7 +27,7 @@ curl -i -H 'Content-Type: application/json' \
 curl -i http://127.0.0.1:8080/api/items
 ```
 
-By default the app binds to loopback and port 0, which asks the OS for an ephemeral port. Set `PF_PORT=8080` to select a fixed port. Persistence uses POORIA's WAL-backed key-value `DB`; this is not SQL. See [docs/FRAMEWORK_IMPLEMENTATION.md](docs/FRAMEWORK_IMPLEMENTATION.md) for config, routes, and limits.
+By default the app binds to loopback and port 0, which asks the OS for an ephemeral port. Set `PF_PORT=8080` to select a fixed port. Framework collections persist through the pinned PooriaDB SQL engine using a POORIA wrapper; PooriaDB remains experimental and is not production-certified. The language's own `DB` is a separate key-value module. See [DATABASE.md](DATABASE.md) and [docs/FRAMEWORK_IMPLEMENTATION.md](docs/FRAMEWORK_IMPLEMENTATION.md) for storage details, config, routes, and limits.
 
 ## Framework wiring in POORIA
 

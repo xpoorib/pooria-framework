@@ -1,4 +1,4 @@
-# Runnable POORIA Framework JSON API over the official Web/API/DB stack.
+# Runnable POORIA Framework API using official Web/API and the PooriaDB-backed Store.
 # Configure with PF_HOST, PF_PORT, PF_DATABASE, PF_CORS_ORIGIN.
 use "../../framework/Config".
 use "../../framework/Framework".

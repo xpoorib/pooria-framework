@@ -8,7 +8,7 @@
 
 ## Summary
 
-The current language source supplies an executable, test-backed HTTP/1.1 server module, JSON REST helpers and a persistent key/value database. This framework repository now wires those capabilities into typed environment configuration, middleware, a JSON CRUD resource, and an end-to-end POORIA application. This is a working, experimental framework foundation, not a full production web framework. The server is sequential and has no TLS; the DB is key-value storage, not SQL; identity, sessions, CSRF, authorization, rate limiting and concurrency remain absent.
+The current language source supplies a test-backed HTTP/1.1 server and JSON REST helpers. This framework repository wires those into typed configuration, middleware, and CRUD resources, and now builds a native binding to the separately maintained PooriaDB SQL engine for persistence. This is a working experimental foundation, not a full production web framework. The server is sequential and has no TLS; PooriaDB is experimental and its durability claims remain unestablished; identity, sessions, CSRF, authorization, rate limiting and concurrency remain absent.
 
 ## Subsystem findings
 
@@ -19,7 +19,7 @@ The current language source supplies an executable, test-backed HTTP/1.1 server 
 | HTTP server | Implemented/partial | `Web` serves HTTP/1.1 requests with routing, params, middleware, response helpers and body/header limits. Sequential, connection-close only, no TLS or concurrency. |
 | Framework app/config | Implemented/tested here | `framework/Config.por` validates environment values; `Framework.por` wires Web/API middleware; integration checks invalid ports, CORS injection strings and size limits. |
 | REST/API layer | Implemented/partial | `API` JSON envelopes, validation and JSON error mapping; `Resources.por` registers CRUD handlers. No auth policy/OpenAPI. |
-| Persistent DB | Implemented/partial upstream | `DB` implements page-backed KV, hash index, WAL, transactions and exclusive file locking. Not SQL, no conditional queries/secondary indexes, single writer/process model. See upstream `docs/DATABASE.md`. |
+| Persistence | Implemented in PF, experimental backend | `Store` uses the pinned PooriaDB C engine through a POORIA wrapper/native bridge; tests cover bound values, transactions, typed reads, reopen and API persistence. The engine documents a limited SQL subset, non-thread-safe handles and one-writer process assumption; durability and production readiness are not established. Language `DB` is a separate KV module. |
 | PF SQLite adapter | Implemented as optional legacy extension | `runtime/pf_database.c` uses actual SQLite prepared statements; `src/Database.por` and tests run against the previous compiler path. Not the primary current `Store`. |
 | Password KDF | Implemented helper | `framework/Auth.por` delegates to OpenSSL EVP scrypt and OS entropy. This does not implement authentication/session management. |
 | Filesystem | Partial | Upstream Files module has whole-file/directory access and locking; no capability sandbox or complete cross-platform policy. |

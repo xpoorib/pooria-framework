@@ -1,23 +1,32 @@
-# Document collections over POORIA's persistent DB module.
-# The language DB supplies page storage, WAL, transaction buffering, recovery,
-# and exclusive process locks. This module adds namespaced JSON records, stable
-# integer IDs, CRUD, and numeric-order listing; it is not SQL or an ORM.
-use DB.
+# Named JSON document collections over the dedicated PooriaDB SQL engine.
+# SQL values are parameter-bound through framework/PooriaDB.por; identifiers
+# are static framework schema names. The storage engine remains experimental.
 use Binary.
 use Collections.
 use Conversion.
 use JSON.
 use Strings.
+use "PooriaDB".
 
-type Store { db as Db }
-type Collection { db as Db, name as Text }
+type Store { db as Int }
+type Collection { db as Int, name as Text }
 
 function open(path as Text) as Store
-  return Store{db: DB.open(path)}.
+  let connection be PooriaDB.open(path).
+  attempt
+    PooriaDB.execute(connection,
+      "CREATE TABLE IF NOT EXISTS pf_records (collection TEXT NOT NULL, id INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (collection, id))", []).
+    PooriaDB.execute(connection,
+      "CREATE TABLE IF NOT EXISTS pf_sequences (collection TEXT PRIMARY KEY, last_id INTEGER NOT NULL)", []).
+    return Store{db: connection}.
+  rescue problem as Error
+    PooriaDB.close(connection).
+    raise problem.
+  end
 end
 
 function close(store as Store) as Void
-  DB.close(store.db).
+  PooriaDB.close(store.db).
 end
 
 function valid_name(name as Text) as Bool
@@ -49,85 +58,46 @@ function collection(store as Store, name as Text) as Collection
   return Collection{db: store.db, name: name}.
 end
 
-function prefix(collection as Collection) as Text
-  return "__pf/v1/" + collection.name + "/".
-end
-
-function sequence_key(collection as Collection) as Text
-  return prefix(collection) + "sequence".
-end
-
-function record_prefix(collection as Collection) as Text
-  return prefix(collection) + "records/".
-end
-
-function record_key(collection as Collection, id as Int) as Text
-  return record_prefix(collection) + to_text(id).
-end
-
 function next_id(collection as Collection) as Int
-  let stored as List[Any] be DB.get(collection.db, sequence_key(collection)).
-  let status as Int be Conversion.expect_int(stored[0]).
-  if status == 0 then
-    return 1.
+  let rows as List[Any] be PooriaDB.query(collection.db,
+    "SELECT last_id FROM pf_sequences WHERE collection = ?", [collection.name]).
+  let id as Int be 1.
+  if len(rows) > 0 then
+    let row as Map[Any, Any] be Conversion.expect_map(rows[0]).
+    let previous as Int be Conversion.expect_int(row["last_id"]).
+    if previous < 1 or previous >= 2147483646 then
+      raise "PF store: collection ID space is exhausted or corrupt".
+    end
+    set id to previous + 1.
+    PooriaDB.execute(collection.db,
+      "UPDATE pf_sequences SET last_id = ? WHERE collection = ?", [id, collection.name]).
+  else
+    PooriaDB.execute(collection.db,
+      "INSERT INTO pf_sequences (collection, last_id) VALUES (?, ?)", [collection.name, id]).
   end
-  if status != 1 then
-    raise "PF store: sequence record is corrupt".
-  end
-  let bytes as List[Any] be Conversion.expect_list(stored[1]).
-  if len(bytes) != 4 then
-    raise "PF store: sequence record has invalid length".
-  end
-  let previous as Int be Binary.decode_int(bytes, 0, 4, false, true).
-  if previous < 1 or previous >= 2147483646 then
-    raise "PF store: collection ID space is exhausted or corrupt".
-  end
-  return previous + 1.
+  return id.
 end
 
 function get(collection as Collection, id as Int) as Any
   if id < 1 then
     return nil.
   end
-  let result as List[Any] be DB.get(collection.db, record_key(collection, id)).
-  let status as Int be Conversion.expect_int(result[0]).
-  if status == 0 then
+  let rows as List[Any] be PooriaDB.query(collection.db,
+    "SELECT body FROM pf_records WHERE collection = ? AND id = ?", [collection.name, id]).
+  if len(rows) == 0 then
     return nil.
   end
-  if status != 1 then
-    raise "PF store: record is corrupt".
-  end
-  return JSON.parse(Binary.bytes_str(Conversion.expect_list(result[1]))).
+  let row as Map[Any, Any] be Conversion.expect_map(rows[0]).
+  return JSON.parse(Conversion.expect_text(row["body"])).
 end
 
 function list(collection as Collection) as List[Any]
-  let ids as List[Any] be [].
-  let namespaced as Text be record_prefix(collection).
-  for candidate in DB.keys(collection.db) do
-    let key as Text be Conversion.expect_text(candidate).
-    if Strings.starts_with(key, namespaced) then
-      let raw_id as Text be Strings.slice(key, Strings.length(namespaced), Strings.length(key)).
-      let id as Int be 0.
-      let valid as Bool be false.
-      attempt
-        set id to to_int(raw_id).
-        set valid to true.
-      rescue problem as Error
-        set valid to false.
-      end
-      if valid and id > 0 and to_text(id) == raw_id then
-        Collections.push(ids, id).
-      end
-    end
-  end
-  let ordered_ids as List[Any] be Collections.sort(ids).
+  let rows as List[Any] be PooriaDB.query(collection.db,
+    "SELECT id, body FROM pf_records WHERE collection = ? ORDER BY id ASC", [collection.name]).
   let documents as List[Any] be [].
-  for id_value in ordered_ids do
-    let id as Int be Conversion.expect_int(id_value).
-    let document as Any be get(collection, id).
-    if document == nil then
-      raise "PF store: listed record disappeared or failed integrity validation".
-    end
+  for row_value in rows do
+    let row as Map[Any, Any] be Conversion.expect_map(row_value).
+    let document as Any be JSON.parse(Conversion.expect_text(row["body"])).
     Collections.push(documents, document).
   end
   return documents.
@@ -137,26 +107,21 @@ function create(collection as Collection, document as Map[Any, Any]) as Any
   if Collections.has(document, "id") then
     raise "PF store: id is server-assigned and cannot be supplied".
   end
-  DB.begin(collection.db).
-  attempt
+  return PooriaDB.transaction(collection.db, function() as Any
     let id as Int be next_id(collection).
     let record as Map[Any, Any] be {"id": id}.
     for key in Collections.keys(document) do
       set record[key] to document[key].
     end
-    let encoded as List[Any] be Binary.str_bytes(JSON.stringify(record)).
-    if not DB.put(collection.db, record_key(collection, id), encoded) then
-      raise "PF store: record is too large for a database page".
+    let body as Text be JSON.stringify(record).
+    if len(Binary.str_bytes(body)) > 3400 then
+      raise "PF store: encoded record exceeds the current 3400-byte document limit".
     end
-    if not DB.put(collection.db, sequence_key(collection), Binary.encode_int(id, 4, false, true)) then
-      raise "PF store: sequence record could not be written".
-    end
-    DB.commit(collection.db).
+    PooriaDB.execute(collection.db,
+      "INSERT INTO pf_records (collection, id, body) VALUES (?, ?, ?)",
+      [collection.name, id, body]).
     return record.
-  rescue problem as Error
-    DB.rollback(collection.db).
-    raise problem.
-  end
+  end).
 end
 
 function replace(collection as Collection, id as Int, document as Map[Any, Any]) as Any
@@ -170,31 +135,28 @@ function replace(collection as Collection, id as Int, document as Map[Any, Any])
   for key in Collections.keys(document) do
     set record[key] to document[key].
   end
-  let encoded as List[Any] be Binary.str_bytes(JSON.stringify(record)).
-  DB.begin(collection.db).
-  attempt
-    if not DB.put(collection.db, record_key(collection, id), encoded) then
-      raise "PF store: record is too large for a database page".
-    end
-    DB.commit(collection.db).
-    return record.
-  rescue problem as Error
-    DB.rollback(collection.db).
-    raise problem.
+  let body as Text be JSON.stringify(record).
+  if len(Binary.str_bytes(body)) > 3400 then
+    raise "PF store: encoded record exceeds the current 3400-byte document limit".
   end
+  PooriaDB.transaction(collection.db, function() as Any
+    PooriaDB.execute(collection.db,
+      "UPDATE pf_records SET body = ? WHERE collection = ? AND id = ?",
+      [body, collection.name, id]).
+    return nil.
+  end).
+  return record.
 end
 
 function delete(collection as Collection, id as Int) as Bool
   if id < 1 or get(collection, id) == nil then
     return false.
   end
-  DB.begin(collection.db).
-  attempt
-    let removed as Bool be DB.delete(collection.db, record_key(collection, id)).
-    DB.commit(collection.db).
-    return removed.
-  rescue problem as Error
-    DB.rollback(collection.db).
-    raise problem.
-  end
+  PooriaDB.transaction(collection.db, function() as Any
+    PooriaDB.execute(collection.db,
+      "DELETE FROM pf_records WHERE collection = ? AND id = ?",
+      [collection.name, id]).
+    return nil.
+  end).
+  return true.
 end

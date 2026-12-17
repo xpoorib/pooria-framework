@@ -1,12 +1,12 @@
 # POORIA Framework
 
-POORIA Framework (PF) is a POORIA-first application framework in this repository. It now builds on the language project's own `Web`, `API`, and persistent `DB` standard-library stack, pinned to `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603da2542628b23750c`. Framework-level config, collection/document storage, schema-defined resource routes, validation, and application wiring are POORIA modules under `framework/`.
+POORIA Framework (PF) is a POORIA-first application framework in this repository. It builds on the language project's `Web` and `API` standard-library modules, pinned to `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603da2542628b23750c`, and uses the separately maintained `pooria-db` engine for framework persistence, pinned in `tools/build.sh`. Framework-level config, the POORIA database wrapper and document collections, schema-defined resource routes, validation, and application wiring are POORIA modules under `framework/`.
 
-> **Status:** runnable experimental foundation, not production-ready. The integrated stack provides a synchronous HTTP/1.1 server, routing/middleware, JSON API envelopes and validation, persistent key/value storage with WAL and transactions, plus PF config/bootstrap/resource modules and a tested CRUD application. It is not an SQL database/ORM and does not provide secure sessions, CSRF, authorization, login/account management, TLS, or concurrency.
+> **Status:** runnable experimental foundation, not production-ready. The integrated stack provides a synchronous HTTP/1.1 server, routing/middleware, JSON API envelopes and validation, plus PF configuration, schema-driven resources, and an embedded SQL adapter to the separately maintained PooriaDB engine. It does not provide secure sessions, CSRF, authorization, login/account management, TLS, or concurrency. PooriaDB itself is experimental; durability and production readiness are not established.
 
 ## Requirements and build
 
-Linux/POSIX, Git, a C11 compiler, Make, Python 3, SQLite 3 and OpenSSL `libcrypto` (for the optional password-KDF compatibility bridge). The framework's primary `Web`/`API`/`DB` stack is supplied by the pinned POORIA source; the native libraries are not vendored.
+Linux/POSIX, Git, a C11 compiler, Make, Python 3, pthreads, SQLite 3, and OpenSSL `libcrypto` (the latter two remain dependencies of the legacy compatibility bridge). `curl` is also required at runtime when using the optional outbound ecosystem API client. The build fetches pinned POORIA language and PooriaDB source into ignored `.build/`; it does not vendor their sources in this framework repository.
 
 ```sh
 ./tools/build.sh
@@ -14,12 +14,12 @@ Linux/POSIX, Git, a C11 compiler, Make, Python 3, SQLite 3 and OpenSSL `libcrypt
 ./tests/run.sh
 ```
 
-`tools/build.sh` builds the current pinned POORIA toolchain plus PF's small native bridge as `bin/por-pf`. The test runner also builds/tests the prior PF API against its original compiler pin to keep compatibility coverage, then runs the current upstream suite and the current framework integration. For just the compatibility suite use `./tests/legacy-run.sh`.
+`tools/build.sh` fetches the pinned POORIA language and PooriaDB revisions, builds PooriaDB's static C library, and builds the current toolchain with PF's narrow binding as `bin/por-pf`. The test runner also builds/tests the prior PF API against its original compiler pin to keep compatibility coverage, then runs the current upstream suite and the framework/database integrations. For just the compatibility suite use `./tests/legacy-run.sh`.
 
 ## Run the framework API
 
 ```sh
-PF_PORT=8080 PF_DATABASE=./items.db ./bin/pooria serve examples/framework-api/server.por
+PF_PORT=8080 PF_DATABASE=./items.pdb ./bin/pooria serve examples/framework-api/server.por
 ```
 
 Defaults: `PF_HOST=127.0.0.1`, `PF_PORT=0` (OS-selected ephemeral port), `PF_DATABASE` in the system temp directory, `PF_MAX_BODY=1048576`, and no CORS. The server prints its actual listening URL. Do not bind to public interfaces without a suitable TLS-terminating proxy and deployment controls.
@@ -34,7 +34,7 @@ Endpoints:
 - `DELETE /api/items/:id`
 - `GET/POST/PUT/DELETE /api/notes[/:id]` — demonstrates independent typed schema fields
 
-Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). This app uses the language project's persistent key/value `DB` module; it is **not SQL**. The distinct `pooria-ecosystem` project provides its own SQLite-backed `Database` and `App` modules, while `pooria-db` is a separate experimental C SQL engine; neither is currently a backend for this framework. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for the source audit and integration boundary. A separate optional SQLite prepared-query adapter remains for the older PF API.
+Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). The current `Store` persists framework collections in PooriaDB tables through the POORIA `PooriaDB` module and a small native binding; it is a thin document layer, not a full ORM. PooriaDB is separately maintained, pinned by the build, and experimental. The language project's built-in `DB` remains a distinct key/value store and is not used by this `Store`. `framework/EcosystemAPI.por` is a real optional HTTP client for the separate `pooria-ecosystem` REST service; it does not substitute ecosystem `App` or database modules for this framework's server or Store. A separate SQLite compatibility adapter remains under the older PF API. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for repository boundaries.
 
 ## POORIA example
 
@@ -60,9 +60,9 @@ The actual complete server is [`examples/framework-api/server.por`](examples/fra
 
 ## Repository map
 
-- `framework/` — current app configuration, application bootstrap, resource storage/routes, and password helper module, all in POORIA.
-- `src/` — compatibility modules from the original PF API and the small native bridge declarations.
-- `runtime/` — C boundary for OS/HTTP/JSON helpers and optional SQLite/OpenSSL operations.
+- `framework/` — current app configuration, bootstrap, PooriaDB API/collections/resource routes, password helper, and optional POORIA HTTP client for the ecosystem API service.
+- `src/` — compatibility modules from the original PF API and the existing native bridge declarations.
+- `runtime/` — C boundary for OS/HTTP/JSON helpers, optional legacy SQLite, OpenSSL, and the pinned PooriaDB binding.
 - `tools/build.sh` — current pinned POORIA build; `tools/build-legacy.sh` preserves the older toolchain for compatibility tests.
 - `tests/` — current black-box integration and retained legacy tests.
 - `examples/` — framework and feature examples.
@@ -70,11 +70,11 @@ The actual complete server is [`examples/framework-api/server.por`](examples/fra
 
 ## Security and deployment limits
 
-The current stack is synchronous, sequential, HTTP/1.1 only, and connection-close based. The language Web guide documents request limits and unsupported protocol features. Use a trusted TLS reverse proxy for HTTPS. The key/value store is single-process/single-writer, not a relational DBMS. PF adds namespaced document collections with stable IDs and schema-driven CRUD routes, but does not add SQL or an ORM. PF does not implement sessions, secure cookies, CSRF, authentication flows, authorization, rate limiting, MFA, or secret rotation. Scrypt helpers are only a password KDF; they are not a complete authentication solution. Do not treat this experimental project as production-ready security infrastructure.
+The current stack is synchronous, sequential, HTTP/1.1 only, and connection-close based. The language Web guide documents request limits and unsupported protocol features. Use a trusted TLS reverse proxy for HTTPS. Framework collections use the embedded PooriaDB SQL engine through a POORIA binding; PooriaDB is experimental, handles are not thread-safe, it assumes one process and one writer per file, and its durability/security guarantees are not established. The collection layer stores JSON documents in relational rows but is not a full ORM. PF does not implement sessions, secure cookies, CSRF, authentication flows, authorization, rate limiting, MFA, or secret rotation. Scrypt helpers are only a password KDF; they are not a complete authentication solution. Do not treat this experimental project as production-ready security infrastructure.
 
 ## Legacy API
 
-The earlier PF API (`src/Http.por`, `Router.por`, middleware, DI, events, plus the SQLite adapter) remains in the repository and continues to have its own pinned-toolchain integration suite. New applications should start with the current `framework/` modules and the official `Web`/`API`/`DB` layers.
+The earlier PF API (`src/Http.por`, `Router.por`, middleware, DI, events, plus the SQLite adapter) remains in the repository and continues to have its own pinned-toolchain integration suite. New applications should start with the current `framework/` modules, the language project's official `Web`/`API`, and PF's experimental PooriaDB-backed `Store`.
 
 ## License
 
