@@ -34,7 +34,7 @@ Endpoints:
 - `DELETE /api/items/:id`
 - `GET/POST/PUT/DELETE /api/notes[/:id]` — demonstrates independent typed schema fields
 
-Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). This app uses POORIA's persistent key/value `DB` module; it is **not SQL**. A separate optional SQLite prepared-query adapter remains for the older PF API.
+Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). This app uses the language project's persistent key/value `DB` module; it is **not SQL**. The distinct `pooria-ecosystem` project provides its own SQLite-backed `Database` and `App` modules, while `pooria-db` is a separate experimental C SQL engine; neither is currently a backend for this framework. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for the source audit and integration boundary. A separate optional SQLite prepared-query adapter remains for the older PF API.
 
 ## POORIA example
 
