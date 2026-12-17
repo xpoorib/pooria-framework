@@ -15,10 +15,12 @@ for file in \
   "$ROOT/framework/Store.por" \
   "$ROOT/framework/Resources.por" \
   "$ROOT/framework/Auth.por" \
-  "$ROOT/examples/framework-api/server.por"; do
+  "$ROOT/examples/framework-api/server.por" \
+  "$ROOT/tests/framework_store.por"; do
   "$POR" check "$file"
 done
 "$POR" check "$ROOT/tests/passwords.por"
 "$POR" run "$ROOT/tests/passwords.por"
+POR_GC_STRESS=1 "$POR" run "$ROOT/tests/framework_store.por"
 python3 "$ROOT/tests/framework_api_integration.py"
 printf 'All legacy and current POORIA Framework checks passed.\n'

@@ -1,6 +1,6 @@
 # POORIA Framework
 
-POORIA Framework (PF) is a POORIA-first application framework in this repository. It now builds on the language project's own `Web`, `API`, and persistent `DB` standard-library stack, pinned to `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603da2542628b23750c`. Framework-level config, resource storage, route wiring, and validation are POORIA modules under `framework/`.
+POORIA Framework (PF) is a POORIA-first application framework in this repository. It now builds on the language project's own `Web`, `API`, and persistent `DB` standard-library stack, pinned to `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603da2542628b23750c`. Framework-level config, collection/document storage, schema-defined resource routes, validation, and application wiring are POORIA modules under `framework/`.
 
 > **Status:** runnable experimental foundation, not production-ready. The integrated stack provides a synchronous HTTP/1.1 server, routing/middleware, JSON API envelopes and validation, persistent key/value storage with WAL and transactions, plus PF config/bootstrap/resource modules and a tested CRUD application. It is not an SQL database/ORM and does not provide secure sessions, CSRF, authorization, login/account management, TLS, or concurrency.
 
@@ -32,6 +32,7 @@ Endpoints:
 - `GET /api/items/:id`
 - `PUT /api/items/:id`
 - `DELETE /api/items/:id`
+- `GET/POST/PUT/DELETE /api/notes[/:id]` — demonstrates independent typed schema fields
 
 Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). This app uses POORIA's persistent key/value `DB` module; it is **not SQL**. A separate optional SQLite prepared-query adapter remains for the older PF API.
 
@@ -46,7 +47,12 @@ use "../../framework/Store".
 let config be Config.load().
 let application be Framework.create(config).
 let store be Store.open(config.database_path).
-Resources.register(application, store).
+let items be Store.collection(store, "items").
+let schema as Map[Text, Any] be {
+  "name": Resources.field("text", true, 160),
+  "description": Resources.field("text", false, 4000)
+}.
+Resources.register(application, items, "/api/items", schema).
 Framework.run(application).
 ```
 
@@ -64,7 +70,7 @@ The actual complete server is [`examples/framework-api/server.por`](examples/fra
 
 ## Security and deployment limits
 
-The current stack is synchronous, sequential, HTTP/1.1 only, and connection-close based. The language Web guide documents request limits and unsupported protocol features. Use a trusted TLS reverse proxy for HTTPS. The key/value store is single-process/single-writer, not a relational DBMS. PF does not implement sessions, secure cookies, CSRF, authentication flows, authorization, rate limiting, MFA, or secret rotation. Scrypt helpers are only a password KDF; they are not a complete authentication solution. Do not treat this experimental project as production-ready security infrastructure.
+The current stack is synchronous, sequential, HTTP/1.1 only, and connection-close based. The language Web guide documents request limits and unsupported protocol features. Use a trusted TLS reverse proxy for HTTPS. The key/value store is single-process/single-writer, not a relational DBMS. PF adds namespaced document collections with stable IDs and schema-driven CRUD routes, but does not add SQL or an ORM. PF does not implement sessions, secure cookies, CSRF, authentication flows, authorization, rate limiting, MFA, or secret rotation. Scrypt helpers are only a password KDF; they are not a complete authentication solution. Do not treat this experimental project as production-ready security infrastructure.
 
 ## Legacy API
 

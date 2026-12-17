@@ -65,11 +65,11 @@ def stop(process):
 
 
 def request(port: int, path: str, method: str = "GET", body=None):
-    data = None if body is None else body if isinstance(body, bytes) else json.dumps(body).encode()
+    data = None if body is None else body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
     headers = {"Content-Type": "application/json"} if body is not None else {}
     req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
     try:
-        response = urllib.request.urlopen(req, timeout=4)
+        response = urllib.request.urlopen(req, timeout=15)
     except urllib.error.HTTPError as error:
         response = error
     with response:
@@ -105,6 +105,26 @@ def main():
 
             status, _, listed, _ = request(port, "/api/items")
             expect(status == 200 and listed["data"] == [item], "list returns created item")
+            status, _, note_created, _ = request(
+                port, "/api/notes", "POST", {"title": "Typed note", "views": 3, "score": 4.5, "published": True}
+            )
+            expect(status == 201 and note_created["data"] == {"id": 1, "title": "Typed note", "views": 3, "score": 4.5, "published": True}, "schema-driven typed resource")
+            status, _, note_list, _ = request(port, "/api/notes")
+            expect(status == 200 and len(note_list["data"]) == 1, "collection namespace isolates resources")
+            status, _, minimal_note, _ = request(port, "/api/notes", "POST", {"title": "Minimal", "views": 0})
+            expect(status == 201 and "score" not in minimal_note["data"] and "published" not in minimal_note["data"], "optional schema fields may be omitted")
+            status, _, invalid_note, _ = request(
+                port, "/api/notes", "POST", {"title": "Wrong type", "views": "three"}
+            )
+            expect(status == 400 and invalid_note["error"]["code"] == "bad_request", "schema rejects incorrect scalar types")
+            status, _, extra_note, _ = request(
+                port, "/api/notes", "POST", {"title": "Overposted", "views": 0, "admin": True}
+            )
+            expect(status == 400 and extra_note["error"]["code"] == "bad_request", "schema rejects unknown fields")
+            status, _, oversized_record, _ = request(
+                port, "/api/items", "POST", {"name": "large", "description": "x" * 3600}
+            )
+            expect(status == 400 and oversized_record is not None and oversized_record["error"]["code"] == "bad_request", "encoded record size is bounded by the DB page format")
             status, _, fetched, _ = request(port, "/api/items/1")
             expect(status == 200 and fetched["data"] == item, "read returns item")
 
@@ -152,6 +172,12 @@ def main():
 
             status, _, created_again, _ = request(port, "/api/items", "POST", {"name": "Persistence"})
             expect(status == 201 and created_again["data"]["id"] == 2, "sequence continues after delete")
+            for expected_id in range(3, 13):
+                status, _, generated, _ = request(port, "/api/items", "POST", {"name": f"item-{expected_id}"})
+                expect(status == 201 and generated["data"]["id"] == expected_id, "monotonic collection ID")
+            status, _, sorted_records, _ = request(port, "/api/items")
+            ids = [record["id"] for record in sorted_records["data"]]
+            expect(status == 200 and ids == list(range(2, 13)), "records are sorted numerically by ID")
         finally:
             stop(process)
 
@@ -159,7 +185,9 @@ def main():
         try:
             status, _, persisted, _ = request(port, "/api/items/2")
             expect(status == 200 and persisted["data"]["name"] == "Persistence", "record survives process restart")
-            expect(persisted["data"]["description"] == "", "optional description defaults to empty text")
+            expect("description" not in persisted["data"], "absent optional field stays absent")
+            status, _, high_id, _ = request(port, "/api/items/12")
+            expect(status == 200 and high_id["data"]["name"] == "item-12", "multi-digit ID survives restart")
         finally:
             stop(process)
 

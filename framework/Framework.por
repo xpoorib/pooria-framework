@@ -23,6 +23,9 @@ function create(config as Config) as Application
   set web_config["max_body"] to config.max_body.
   set web_config["max_header"] to 16384.
   set web_config["log"] to true.
+  Web.get(web, "/health", function(req as Request) as Map[Any, Any]
+    return API.ok({"status": "up"}).
+  end).
   # Middleware order is outermost first: headers must also wrap mapped errors.
   Web.middleware(web, security_headers()).
   Web.middleware(web, API.errors()).

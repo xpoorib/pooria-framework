@@ -3,8 +3,8 @@
 ## Unreleased — current POORIA framework stack
 
 - Updated the primary toolchain pin to POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c` and integrated its `Web`, `API`, and persistent `DB` modules.
-- Added POORIA modules for typed environment configuration, app bootstrap/security headers, a JSON record store, resource CRUD routes, and optional scrypt password helpers.
-- Added a real HTTP integration harness covering CRUD, errors, bounds, config rejection, headers, CORS, persistence over restart, and GC stress.
+- Added POORIA modules for typed environment configuration, app bootstrap/security headers, namespaced document collections with stable IDs/transactions, schema-driven CRUD routes, and optional scrypt password helpers.
+- Added store/API tests for rollback, collection isolation, typed schemas, numeric ordering and bounded records, plus HTTP coverage for request limits, headers/CORS, restart persistence, config rejection and GC stress.
 - Preserved and independently tested the earlier PF runtime/toolchain through `tools/build-legacy.sh` and `tests/legacy-run.sh`.
 - Documented the current boundaries: key/value DB not SQL, synchronous HTTP, no TLS/sessions/CSRF/authz, and not production-ready.
 
