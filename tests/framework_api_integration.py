@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Black-box integration proof for the current POORIA Web/API/DB stack."""
+"""Black-box integration proof for POORIA Web/API plus the PooriaDB Store."""
 from __future__ import annotations
 
 import json
@@ -88,13 +88,24 @@ def expect(condition, label):
 
 def main():
     with tempfile.TemporaryDirectory(prefix="pf-api-test-") as directory:
-        database = Path(directory) / "items.db"
+        database = Path(directory) / "items.pdb"
         process, port, _ = start_server(database, overrides={"PF_MAX_BODY": "4096"})
         try:
             status, headers, payload, _ = request(port, "/health")
             expect(status == 200 and payload == {"ok": True, "data": {"status": "up"}}, "health JSON")
             expect(headers.get("x-content-type-options") == "nosniff", "security headers are attached")
             expect(headers.get("access-control-allow-origin") == "https://client.example.invalid", "configured CORS origin")
+
+            status, _, missing_required, _ = request(
+                port, "/api/items", "POST", {"description": "missing name"}
+            )
+            expect(
+                status == 422
+                and missing_required["ok"] is False
+                and missing_required["error"]["code"] == "validation"
+                and missing_required["error"]["message"] == "missing required field 'name'",
+                "required-field validation follows the ecosystem 422 envelope",
+            )
 
             status, headers, created, _ = request(
                 port, "/api/items", "POST", {"name": "Ada", "description": "first record"}
@@ -116,15 +127,20 @@ def main():
             status, _, invalid_note, _ = request(
                 port, "/api/notes", "POST", {"title": "Wrong type", "views": "three"}
             )
-            expect(status == 400 and invalid_note["error"]["code"] == "bad_request", "schema rejects incorrect scalar types")
+            expect(
+                status == 422
+                and invalid_note["error"]["code"] == "validation"
+                and invalid_note["error"]["message"] == "field 'views' must be an integer",
+                "schema rejects incorrect scalar types with the ecosystem validation envelope",
+            )
             status, _, extra_note, _ = request(
                 port, "/api/notes", "POST", {"title": "Overposted", "views": 0, "admin": True}
             )
-            expect(status == 400 and extra_note["error"]["code"] == "bad_request", "schema rejects unknown fields")
+            expect(status == 422 and extra_note["error"]["code"] == "validation", "schema rejects unknown fields with ecosystem validation status")
             status, _, oversized_record, _ = request(
                 port, "/api/items", "POST", {"name": "large", "description": "x" * 3600}
             )
-            expect(status == 400 and oversized_record is not None and oversized_record["error"]["code"] == "bad_request", "encoded record size is bounded by the DB page format")
+            expect(status == 422 and oversized_record is not None and oversized_record["error"]["code"] == "validation", "encoded record size is bounded by the DB page format and maps to validation")
             status, _, fetched, _ = request(port, "/api/items/1")
             expect(status == 200 and fetched["data"] == item, "read returns item")
 
@@ -135,7 +151,7 @@ def main():
             status, _, invalid_id, _ = request(port, "/api/items/nope")
             expect(status == 400 and invalid_id["error"]["code"] == "bad_request", "invalid ID is 400")
             status, _, invalid_doc, _ = request(port, "/api/items", "POST", {"name": 7})
-            expect(status == 400 and invalid_doc["error"]["code"] == "bad_request", "invalid field type is 400")
+            expect(status == 422 and invalid_doc["error"]["code"] == "validation", "invalid field type maps to ecosystem validation status")
 
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/items",

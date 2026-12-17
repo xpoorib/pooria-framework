@@ -1,4 +1,4 @@
-# Unit/integration checks for the framework's collection wrapper over POORIA DB.
+# Unit/integration checks for the framework collections over PooriaDB.
 use Conversion.
 use Files.
 use Strings.
@@ -50,5 +50,13 @@ let updated as Map[Any, Any] be Conversion.expect_map(Store.replace(documents, 1
 check(updated["body"] == "updated", "replace persists a full document").
 check(Store.delete(documents, 1), "delete removes existing record").
 check(Store.get(documents, 1) == nil, "deleted record is absent").
+let after_delete as Map[Any, Any] be Conversion.expect_map(Store.create(documents, {"body": "after delete"})).
+check(after_delete["id"] == 2, "sequence does not reuse a deleted ID").
 Store.close(database).
+let reopened be Store.open(path).
+let reopened_documents be Store.collection(reopened, "documents_v1").
+check(Store.get(reopened_documents, 2)["body"] == "after delete", "record survives database reopen").
+let after_reopen as Map[Any, Any] be Conversion.expect_map(Store.create(reopened_documents, {"body": "after reopen"})).
+check(after_reopen["id"] == 3, "sequence survives database reopen").
+Store.close(reopened).
 print("POORIA Framework store tests passed").

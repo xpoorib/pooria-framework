@@ -4,7 +4,7 @@
 
 `tools/build.sh` pins the official POORIA language repository at commit `9260570e54ee33f0b5b4c603da2542628b23750c`. The PF application in `framework/` uses the real upstream standard-library `Web`, `API`, and `DB` modules. The end-to-end proof is `examples/framework-api/server.por`; the test runner builds the executable and drives it over TCP.
 
-The current language stack is implemented in the language repository, not re-created by PF. `Web` is an HTTP/1.1 synchronous single-thread server, `API` supplies JSON envelopes/body validation/error mapping, and `DB` is persistent page-backed key/value storage with WAL/transactions/locking—not SQL. See the guides included in the pinned toolchain: `docs/FRAMEWORK.md`, `docs/API.md`, and `docs/DATABASE.md`.
+The current language stack is implemented in the language repository, not re-created by PF. `Web` is an HTTP/1.1 synchronous single-thread server, `API` supplies JSON envelopes/body validation/error mapping, and `DB` is persistent page-backed key/value storage with WAL/transactions/locking—not SQL. Separately, PF now binds the `pooria-db` C engine through `framework/PooriaDB.por`; this does not change or replace the language's built-in `DB`. See the pinned toolchain guides `docs/FRAMEWORK.md`, `docs/API.md`, and `docs/DATABASE.md`, plus the PF [database guide](DATABASE.md).
 
 PF-specific application policy is POORIA code under `framework/`: configuration, bootstrap/middleware, a JSON resource store and CRUD routes. A small C native registry hook links optional SQLite and OpenSSL scrypt helpers, plus compatibility functions for the previous PF API. Application business logic remains POORIA.
 

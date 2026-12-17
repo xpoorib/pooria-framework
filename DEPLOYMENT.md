@@ -12,7 +12,7 @@ PF_HOST=127.0.0.1 PF_PORT=8080 PF_DATABASE=/var/tmp/pf-items.db \
 
 For a reverse proxy, bind `PF_HOST` to the private interface reachable by that proxy. Binding `0.0.0.0` exposes the app on all interfaces and must be an explicit choice. Set `PF_MAX_BODY` within the enforced 1 KiB–16 MiB range. Configure CORS only when needed; do not use wildcard as a default.
 
-The persistent `DB` store holds an exclusive lock while the app is open and is designed for a single process/writer. Do not start multiple worker processes against the same database file. Backups, crash/recovery validation, monitoring and operational rotation procedures remain application/deployment responsibilities.
+The current Store uses embedded PooriaDB, which holds an exclusive advisory lock while open and assumes a single writer process per database file. Do not start multiple workers against the same file. PooriaDB is experimental; its durability/recovery guarantees are not independently established. Backups, crash/recovery validation, monitoring and operational rotation procedures remain application/deployment responsibilities.
 
 ## Not supplied
 

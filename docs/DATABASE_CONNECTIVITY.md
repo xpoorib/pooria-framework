@@ -1,4 +1,6 @@
-# Database connectivity
+# Legacy SQLite database connectivity
+
+This page documents the older PF `src/Database.por` compatibility adapter only. The current framework Store instead uses the pinned PooriaDB SQL engine through `framework/PooriaDB.por`; see [`../DATABASE.md`](../DATABASE.md).
 
 ## Capability status
 

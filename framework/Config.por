@@ -51,7 +51,7 @@ end
 
 function load() as Config
   let host as Text be Files.env_or("PF_HOST", "127.0.0.1").
-  let database_path as Text be Files.env_or("PF_DATABASE", Files.join(Files.temp_dir(), "pooria-framework.db")).
+  let database_path as Text be Files.env_or("PF_DATABASE", Files.join(Files.temp_dir(), "pooria-framework.pdb")).
   let origin as Text be Files.env_or("PF_CORS_ORIGIN", "").
   if not origin_valid(origin) then
     raise "PF configuration: PF_CORS_ORIGIN must be *, or an HTTP(S) origin without path, credentials, or control characters".

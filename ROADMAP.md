@@ -1,6 +1,6 @@
 # Roadmap
 
-This is a list of unimplemented work, not a support promise. The current delivered scope is a POORIA-first experimental app stack over the pinned language `Web`/`API`/`DB` modules, with a tested CRUD example. See `docs/FRAMEWORK_IMPLEMENTATION.md` for what exists today.
+This is a list of unimplemented work, not a support promise. The current delivered scope is a POORIA-first experimental app stack over the pinned language `Web`/`API` modules and the pinned PooriaDB SQL engine, with a tested CRUD example. The language project's built-in `DB` is distinct and not the current Store backend. See `docs/FRAMEWORK_IMPLEMENTATION.md` and `DATABASE.md` for what exists today.
 
 ## Near-term framework work
 
