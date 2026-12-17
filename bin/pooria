@@ -1,12 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-POR="$ROOT/bin/por-pf"
+POR="${PF_POR:-$ROOT/bin/por-pf}"
 if [[ ! -x "$POR" ]]; then
   "$ROOT/tools/build.sh"
+  POR="$ROOT/bin/por-pf"
 fi
-# PF_CLI_ARGS is a newline-delimited transport for the pinned native args
-# boundary. Empty arguments and arguments containing newlines are unsupported.
-ARGS="$(printf '%s\n' "$@")"
-export PF_ROOT="$ROOT" PF_POR="$POR" PF_CLI_ARGS="$ARGS"
-exec "$POR" run "$ROOT/src/Cli.por"
+
+# Compatibility dispatcher for the original PF modules/toolchain. The default
+# path exposes the current upstream POORIA CLI and the current framework stack.
+if [[ "${PF_LEGACY_CLI:-0}" == "1" ]]; then
+  ARGS="$(printf '%s\n' "$@")"
+  export PF_ROOT="$ROOT" PF_POR="$POR" PF_CLI_ARGS="$ARGS"
+  exec "$POR" run "$ROOT/src/Cli.por"
+fi
+
+if [[ $# -eq 0 ]]; then
+  exec "$POR" --help
+fi
+case "$1" in
+  build)
+    shift
+    exec "$ROOT/tools/build.sh" "$@"
+    ;;
+  test)
+    shift
+    exec "$ROOT/tests/run.sh" "$@"
+    ;;
+  doctor)
+    "$POR" version
+    if ! "$ROOT/tools/detect-native-libs.sh" >/dev/null; then
+      exit 1
+    fi
+    printf 'POORIA toolchain and native framework dependencies are linkable.\n'
+    ;;
+  serve)
+    shift
+    exec "$POR" run "$@"
+    ;;
+  *)
+    exec "$POR" "$@"
+    ;;
+esac

@@ -1,26 +1,27 @@
 # Security
 
-**PF is experimental and is not suitable for production or sensitive data.** The current server is a minimal synchronous development server, not a hardened HTTP implementation.
+**PF is experimental and not production-ready.** The integrated server is a sequential HTTP/1.1 application server, not a hardened edge proxy.
 
-## Present controls
+## Present controls and evidence
 
-- `pf_random_token(n)` reads entropy from `/dev/urandom` and returns unpadded base64url, with a minimum of 16 entropy bytes. Availability depends on the host OS.
-- HTTP parser bounds request headers (64 KiB) and body content (16 MiB), uses receive/send timeouts, rejects `Transfer-Encoding`, duplicate `Content-Length`, unsupported `Expect`, and malformed content lengths, and closes each connection after one response.
-- `pf_http_send` rejects carriage returns/newlines in supplied response header lines.
-- `Security.escape_html` encodes ampersand, angle brackets, quotation mark, and apostrophe for HTML text interpolation. Templates autoescape variable values.
-- Router path values are matched as literal segments; no regex evaluation or route expression evaluation is performed.
+- Current HTTP/Web application bounds request headers and bodies, rejects unsupported/ambiguous framing, closes connections, and reports errors through the JSON API layer; upstream `docs/FRAMEWORK.md` records precise limits.
+- Current application configuration validates port and body-size ranges and restricts CORS origin syntax before response generation; live negative tests cover invalid values.
+- The framework adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer` to handled routes.
+- `framework/Auth.por` delegates password hashing to OpenSSL `EVP_PBE_scrypt`, with system-provided entropy and bounded parameters in the C extension. It is a KDF helper only; see `docs/AUTHENTICATION.md`.
+- The primary data store is POORIA `DB`, a page-based key/value store with WAL, integrity checks, transactions, and exclusive file locking. It is not SQL or an ORM. The optional SQLite adapter uses prepared statements, but only as a separate compatibility component.
+- The original PF HTML escaping/legacy HTTP implementation remains tested by the legacy suite.
 
 ## Missing; do not assume protected
 
-PF does not implement TLS, authentication, authorization, secure/persistent sessions, CSRF tokens/verification, password hashing, MAC/signature verification, a vetted hash/KDF binding, SQL, prepared statements, database access, upload validation, rate limiting, CORS, security headers, or secure configuration/secret stores. Do not store credentials or sensitive personal data. `pf_constant_time_equal` alone is not a MAC and must not be treated as authentication. Base64 is encoding, not encryption. HTML escaping is not appropriate for JavaScript, CSS, URL, SQL, or attribute-specific contexts.
+PF does not implement TLS termination, persistent sessions, secure cookies, CSRF protection, a login/account system, authorization policy, rate limiting, MFA, secrets management/rotation, or a comprehensive security-header policy. The upstream HTTP server is synchronous and sequential. The DB is single-process/single-writer. The framework has no production security certification or threat-model review. Do not use it for sensitive or public-facing production workloads without independent hardening and review.
 
-No custom hash or password KDF is exposed. Adding cryptographic operations requires a vetted system/library dependency and test vectors; a handwritten implementation is expressly out of scope.
+Scrypt does not by itself provide authentication or account security. Base64 is encoding, not encryption. HTML escaping applies only to HTML text contexts and is not appropriate for JavaScript, CSS, URLs, SQL, or all HTML attributes. Do not execute untrusted POORIA source or packages in a privileged process; the language runtime is not a sandbox.
 
-## Upstream language/runtime threat boundary
+## Runtime and dependencies
 
-The pinned upstream POORIA compiler/VM provides bytecode verification and catchable runtime errors, but this does not constitute a security sandbox or a complete capability model. Applications can access the process's standard library and, when built with this PF runtime integration, powerful filesystem, process, and socket natives. Treat untrusted POORIA source as arbitrary code execution. The language runtime currently lacks async cancellation/resource scopes and application-facing authentication cryptography. Do not execute untrusted package/application code in a privileged process.
+The current build fetches a pinned upstream compiler/VM and integrates PF host calls. The native bridge includes filesystem/process/socket operations from both current upstream and legacy framework APIs. Runtime capability isolation is not provided. SQLite and OpenSSL are host libraries, not vendored dependencies.
 
-The separate language-repository source was not modified in this framework branch. Source-based findings and feature limits are recorded in [`docs/FRAMEWORK_READINESS_AUDIT.md`](docs/FRAMEWORK_READINESS_AUDIT.md).
+See `docs/FRAMEWORK_IMPLEMENTATION.md`, `docs/SECURITY_STATUS.md`, and upstream `docs/FRAMEWORK.md` / `docs/DATABASE.md` from the pinned language checkout for full boundaries and test evidence.
 
 ## Reporting
 

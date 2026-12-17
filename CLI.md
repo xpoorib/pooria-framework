@@ -1,12 +1,19 @@
 # CLI
 
-`bin/pooria` starts `src/Cli.por`; the launcher only builds a delimited environment argument string and enters the real POORIA VM. Supported commands:
+`bin/pooria` is a checkout launcher for the current pinned POORIA command-line tool. Except for the framework-specific shims below, arguments are forwarded to the language CLI.
 
-- `help` — usage and command list.
-- `build` — rebuilds the pinned POORIA toolchain plus PF native boundary.
-- `check FILE` — runs the pinned POORIA checker.
-- `run FILE` / `serve FILE` — execute a `.por` program (`serve` is currently an alias).
-- `test` — runs the repository test script.
-- `doctor` — prints checkout/toolchain and runs `por version`.
+```sh
+./bin/pooria help
+./bin/pooria run examples/framework-api/server.por
+./bin/pooria check framework/Store.por
+./bin/pooria fmt --check framework
+```
 
-Commands execute the official compiler/test infrastructure through an argument-vector subprocess call; no shell is used for user-supplied source paths. The shell `bash` invocation for fixed repository scripts is an infrastructure detail. Arguments containing newline characters and empty arguments are not representable in the current `PF_CLI_ARGS` transport. Generators, migration commands, package commands, optimize, and route listing are not implemented and are not advertised.
+Framework shims:
+
+- `pooria build` runs `tools/build.sh` to fetch/build the pinned compiler and host bridge.
+- `pooria serve FILE` is an alias for `por run FILE` (the POORIA app owns its listener configuration).
+- `pooria test` runs both current and retained compatibility suites via `tests/run.sh`.
+- `pooria doctor` prints the language version and checks required native library linkability.
+
+The old POORIA-based command dispatcher in `src/Cli.por` remains solely for the compatibility runtime and is selected by the legacy test harness. No app scaffolding, migration generator, or deployment packager is claimed.

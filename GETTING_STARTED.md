@@ -1,51 +1,51 @@
 # Getting Started
 
-## Build and run
+## Build and verify
 
 ```sh
 ./tools/build.sh
-./bin/pooria run examples/hello.por
-```
-
-The server listens at `127.0.0.1:8080`. In another terminal:
-
-```sh
-curl -i http://127.0.0.1:8080/
-```
-
-Stop the process with Ctrl-C. The JSON example listens at `127.0.0.1:18089`:
-
-```sh
-./bin/pooria run examples/api.por
-curl -i 'http://127.0.0.1:18089/v1/hello/Ada?source=docs'
-curl -i -X POST -H 'Content-Type: application/json' \
-  --data '{"message":"hello"}' http://127.0.0.1:18089/v1/echo
-```
-
-## Add a route
-
-```pooria
-use "../src/Http".
-use "../src/Router".
-use "../src/Response".
-
-function show(request as Any, params as Map[Text, Any]) as Any
-  return Response.text("Welcome " + to_text(params["name"])).
-end
-
-let routes be Router.create().
-Router.get(routes, "/users/:name", show).
-let server be Http.listen("127.0.0.1", 8080, routes).
-Http.serve(server, 0).
-```
-
-The example shows verified POORIA syntax; functions are callback values, records use `{ ... }`, statements end in periods, and updates use `set`. Current HTTP server processing is synchronous and one-request-per-connection.
-
-## Test your change
-
-```sh
-./bin/pooria check path/to/program.por
+./bin/pooria doctor
+./bin/pooria check examples/framework-api/server.por
 ./bin/pooria test
 ```
 
-The PF suite compiles example modules, runs POORIA smoke tests with GC stress, and exercises the live HTTP API over TCP. See [TESTING.md](TESTING.md).
+The build pins POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c`; the full test runner also executes compatibility checks for the older PF modules against their original compiler pin.
+
+## Run the POORIA Framework API
+
+```sh
+PF_HOST=127.0.0.1 PF_PORT=8080 PF_DATABASE=./items.db \
+  ./bin/pooria serve examples/framework-api/server.por
+```
+
+The example prints its bound URL. It serves `/health` and JSON CRUD routes under `/api/items`. Create a record with:
+
+```sh
+curl -i -H 'Content-Type: application/json' \
+  --data '{"name":"Ada","description":"first record"}' \
+  http://127.0.0.1:8080/api/items
+curl -i http://127.0.0.1:8080/api/items
+```
+
+By default the app binds to loopback and port 0, which asks the OS for an ephemeral port. Set `PF_PORT=8080` to select a fixed port. Persistence uses POORIA's WAL-backed key-value `DB`; this is not SQL. See [docs/FRAMEWORK_IMPLEMENTATION.md](docs/FRAMEWORK_IMPLEMENTATION.md) for config, routes, and limits.
+
+## Framework wiring in POORIA
+
+```pooria
+use "../../framework/Config".
+use "../../framework/Framework".
+use "../../framework/Resources".
+use "../../framework/Store".
+
+let config be Config.load().
+let application be Framework.create(config).
+let store be Store.open(config.database_path).
+Resources.register(application, store).
+Framework.run(application).
+```
+
+The complete example is `examples/framework-api/server.por`. Handlers and policy are POORIA code; the HTTP/API/persistent-store primitives come from the pinned official language standard library.
+
+## Compatibility modules
+
+The older `src/Http.por`, `src/Router.por`, and SQLite modules target the previous language compiler revision. They remain preserved and tested by `./tests/legacy-run.sh`. New application development should start from the current `framework/` modules and the `Web`, `API`, and `DB` libraries.

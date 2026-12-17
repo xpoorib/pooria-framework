@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "examples" / "framework-readiness" / "server.por"
-BINARY = ROOT / "bin" / "por-pf"
+BINARY = Path(os.environ.get("PF_POR", ROOT / "bin" / "por-pf"))
 HOST, PORT = "127.0.0.1", 18090
 
 env = os.environ.copy()

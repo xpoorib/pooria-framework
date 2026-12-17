@@ -1,26 +1,19 @@
-# POORIA Language Compatibility
+# Language compatibility
 
-This report is based on the official `xpoorib/pooria-language` source and specification at commit `b6845b72c8e83d46e68509623aea11453e0ee3f2` (2026-12-15), built with `make -j2`. PF's build reuses that exact revision and adds `runtime/pf_native.c` through a small, reproducible patch. It does not translate application code into another language.
+## Current integrated compiler
 
-## Verified language capabilities
+`tools/build.sh` pins the official POORIA language repository at commit `9260570e54ee33f0b5b4c603da2542628b23750c`. The PF application in `framework/` uses the real upstream standard-library `Web`, `API`, and `DB` modules. The end-to-end proof is `examples/framework-api/server.por`; the test runner builds the executable and drives it over TCP.
 
-- C11 compiler and bytecode VM; the compiler pipeline includes lexer, parser, static analysis, lowering/code generation, bytecode verification, and VM execution.
-- POORIA 0.1.0 syntax: sentence-ending `.`, `let`/`fix ... be`, `set ... to`, `if`/`while`/`for`, `function`, records (`type Name { field as Type }`), and `attempt`/`rescue`.
-- Static primitive types `Int`, `Num`, `Bool`, `Text`, `Void`, `Nil`; records, closures/functions, `List[T]`, `Map[K,V]`, and `Any`.
-- Module imports from the embedded standard library, relative `.por` files, and package modules.
-- A mark-and-sweep VM heap, closures/cells, catchable runtime errors, filesystem and collection standard-library primitives, time support, JSON for package tooling, and a package manager.
-- Official compiler commands include `run`, `build`, `check`, `test`, formatting, REPL, and package commands. The upstream test suite is distinct from PF's own test suite.
+The current language stack is implemented in the language repository, not re-created by PF. `Web` is an HTTP/1.1 synchronous single-thread server, `API` supplies JSON envelopes/body validation/error mapping, and `DB` is persistent page-backed key/value storage with WAL/transactions/locking—not SQL. See the guides included in the pinned toolchain: `docs/FRAMEWORK.md`, `docs/API.md`, and `docs/DATABASE.md`.
 
-## Verified limitations relevant to PF
+PF-specific application policy is POORIA code under `framework/`: configuration, bootstrap/middleware, a JSON resource store and CRUD routes. A small C native registry hook links optional SQLite and OpenSSL scrypt helpers, plus compatibility functions for the previous PF API. Application business logic remains POORIA.
 
-The upstream runtime does not provide a general HTTP server or socket API, runtime JSON-to-POORIA conversion, database bindings, class-based object model, reflection, FFI/plugin ABI, async/concurrency primitives, or a debugger/LSP. The language uses records, not classes. It has no `finally`, nullable types, type-safe general-purpose callbacks with arbitrary signatures, or general package-registry integration from application code. Compiler/runtime support is POSIX-focused for PF's native socket and process portions.
+## Legacy compatibility path
 
-## PF native bridge
+The earlier modules under `src/` and `examples/` target language commit `b6845b72c8e83d46e68509623aea11453e0ee3f2`. `tools/build-legacy.sh` and `tests/legacy-run.sh` retain this older runtime and full test coverage. Do not mix modules across compiler revisions; the current compiler has stricter module/type behavior and those old examples are not the current app API.
 
-The C registry is linked only when building with `tools/build.sh`. POORIA declarations are kept in `src/Native.por`; a native name missing from the registry fails at runtime. The current boundary includes JSON conversion, URL/base64 helpers, OS random token generation, HTTP listen/accept/send/close, process execution for CLI orchestration, filesystem helpers, environment reads, and CLI argument transport. Its request parser limits headers to 64 KiB and bodies to 16 MiB and accepts one request per connection. It rejects transfer-encoding and duplicate content-length framing, and runs synchronously.
+## Boundaries
 
-The VM is garbage-collected. Native code must root freshly allocated POORIA objects across further allocations. PF's native bridge explicitly roots map values and compound results; the smoke/integration suite is also run with the upstream `POR_GC_STRESS=1` mode.
+The current POORIA VM is synchronous. Its server is sequential and does not provide TLS, HTTP/2, keep-alive, or async request execution. `DB` is not relational and is not a multi-worker database. PF does not add authentication/session/CSRF/authorization infrastructure. Only Linux/POSIX has been verified in this workspace.
 
-## Compatibility policy
-
-Only syntax exercised by real compiler runs is shown in examples. Database, ORM, authentication, sessions, uploads, background jobs, package-manifest support at PF level, and template inheritance are not implemented by this repository today. See [ROADMAP.md](ROADMAP.md); these are not implied by the directory layout.
+For the current status matrix and exact commands, see [`docs/STATUS.md`](docs/STATUS.md) and [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). `./tests/run.sh` runs both current and compatibility suites.

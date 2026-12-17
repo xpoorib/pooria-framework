@@ -1,5 +1,15 @@
 # Configuration
 
-There is no layered config-file manager yet. `Native.pf_env(name)` reads an environment variable and returns `nil` when absent. `bin/pooria` provides `PF_ROOT`, `PF_POR`, and newline-delimited `PF_CLI_ARGS` to the POORIA-side CLI. Arguments that contain newlines or are empty cannot be represented by this transport. Example HTTP ports are explicit constants in the example files; use `Http.listen(host, port, routes)` to choose a bind address and port in application code.
+The current app config lives in `framework/Config.por`. It reads environment variables through the pinned POORIA `Files` module and validates values before app startup.
 
-Secrets/config vaults, typed config validation, `.env` parsing, and environment-specific configuration are not implemented.
+| Variable | Default | Validation / meaning |
+|---|---|---|
+| `PF_HOST` | `127.0.0.1` | Listen address. Loopback is the safe development default. |
+| `PF_PORT` | `0` | Integer 0–65535; zero requests an ephemeral port. |
+| `PF_DATABASE` | temp-dir `pooria-framework.db` | Persistent POORIA key/value database path. |
+| `PF_MAX_BODY` | `1048576` | Integer from 1024 bytes through 16777216 bytes. |
+| `PF_CORS_ORIGIN` | empty (CORS disabled) | `*` or a simple HTTP(S) origin; path/userinfo/control characters are rejected. |
+
+The app exposes typed `Config` values and the `Framework.create` bootstrap consumes them. The validated origin is still a deployment policy choice: wildcard is broad and no credentialed-origin policy is provided.
+
+There is no secrets vault, `.env` loader, secret rotation, or environment-specific profile manager. Do not put credentials in source control or log them. The prior PF environment helpers remain in the compatibility API.

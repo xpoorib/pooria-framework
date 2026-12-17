@@ -1,5 +1,7 @@
-# API Development
+# API development
 
-The HTTP and API foundation includes POORIA route handlers, JSON request parsing through `Http.json_body`, JSON responses through `Response.json`, route parameters, URL query values, and a generic 404. The live API example is `examples/api.por` and the TCP suite verifies GET, POST JSON, query decoding, 404, and rejection of ambiguous duplicate content-length framing.
+The current app uses POORIA's `Web`/`API` standard modules and `framework/Resources.por`. API responses follow `{ok:true,data:...}` / `{ok:false,error:{code,message}}`; malformed JSON and validation faults are mapped to 400 responses. `examples/framework-api/server.por` registers health and JSON CRUD routes, backed by the persistent key/value store in `framework/Store.por`.
 
-Not implemented: API versioning policy, schema validation integration, token authentication, rate limiting, CORS, OpenAPI generation, pagination helpers, standardized structured errors, or content negotiation. The `/v1` example path is illustrative only; it does not imply a versioning subsystem.
+The live integration is `tests/framework_api_integration.py`. It covers CRUD and persistence across process restart, malformed JSON/field types/IDs, 404/405/204, configured request-body bounds, security headers, configured CORS, and invalid settings. Run `./tests/run.sh` for current plus legacy/upstream tests.
+
+Not implemented: authentication/authorization, sessions/cookies, CSRF, rate limiting, OpenAPI, pagination/query framework, content negotiation or API version negotiation. The older `examples/api.por` is a compatibility example under the prior compiler pin; it is not the current starter app.

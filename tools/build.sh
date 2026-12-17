@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LANGUAGE_REF="b6845b72c8e83d46e68509623aea11453e0ee3f2"
+LANGUAGE_REF="9260570e54ee33f0b5b4c603da2542628b23750c"
 LANGUAGE_DIR="$ROOT/.build/pooria-language"
 mkdir -p "$ROOT/.build" "$ROOT/bin"
 if [[ ! -d "$LANGUAGE_DIR/.git" ]]; then

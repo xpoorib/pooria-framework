@@ -2,13 +2,7 @@
 
 ## Requirements
 
-The supported development build currently targets POSIX systems and requires:
-
-- Git with access to `github.com`.
-- GCC or another C11 compiler.
-- GNU Make.
-- Python 3 (used by upstream POORIA build/embed/test tooling).
-- Bash for PF's launcher/test scripts.
+The current build targets Linux/POSIX and requires Git, a C11 compiler, Make, Python 3, and Bash. The optional SQLite/scrypt compatibility bridge additionally needs host SQLite 3 and OpenSSL `libcrypto` with `EVP_PBE_scrypt`. Native libraries are not bundled.
 
 ## Build from source
 
@@ -18,18 +12,25 @@ cd pooria-framework
 ./tools/build.sh
 ```
 
-The script fetches the exact official POORIA revision recorded in `tools/build.sh`, compiles it with PF's native registry hook, and creates `bin/por-pf`. The upstream checkout and compiled artifacts are kept under ignored `.build/` and are not vendored into the repository. Network access is needed on the first build.
+The build fetches POORIA language at the exact revision pinned in `tools/build.sh`, adds the small PF native registry hook, and writes `bin/por-pf`. The current framework modules are ordinary `.por` files under `framework/`. The upstream checkout and generated files live under ignored `.build/`.
+
+To run the preserved prior framework/compiler integration only:
+
+```sh
+./tools/build-legacy.sh
+./tests/legacy-run.sh
+```
 
 ## Verify
 
 ```sh
-./bin/por-pf version
 ./bin/pooria doctor
-./bin/pooria test
+./bin/pooria check examples/framework-api/server.por
+./tests/run.sh
 ```
 
-`bin/pooria` provides the commands documented in [CLI.md](CLI.md). Add the repository's `bin/` directory to PATH only if you want to invoke it outside the checkout; it is not installed system-wide.
+`bin/pooria` delegates to the current language CLI, with small framework build, serve, test, and doctor commands. It is a checkout launcher, not a system-wide installer.
 
-## Limitations
+## Platform and deployment limitations
 
-The native HTTP and OS boundary currently uses POSIX sockets and `/dev/urandom`; Windows and TLS are not supported by PF's current implementation. The project does not currently define a published package or release artifact.
+The current stack is locally verified on Linux/POSIX. The HTTP server is development-grade, synchronous, and sequential. It does not provide TLS; terminate TLS at a trusted reverse proxy. The framework is not production-ready; see `SECURITY.md` and `docs/FRAMEWORK_IMPLEMENTATION.md`.

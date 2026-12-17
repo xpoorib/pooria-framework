@@ -1,40 +1,35 @@
-# POORIA language readiness — observed status
+# POORIA Framework and language status
 
-This page audits the upstream toolchain revision integrated by this framework build: `xpoorib/pooria-language` commit `b6845b72c8e83d46e68509623aea11453e0ee3f2` (2026-12-15). It is an independent integration note, **not** an authoritative update to the language repository. The current workspace/branch is `xpoorib/pooria-framework`; no source changes are being made to the separate language repository here.
+## Active toolchain and verification
 
-## Status key
+- **Current language pin:** `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603da2542628b23750c`, used by `tools/build.sh`.
+- **Current framework modules:** `framework/{Config,Framework,Store,Resources,Auth}.por`; runnable app: `examples/framework-api/server.por`.
+- **Language stack consumed by PF:** `Web` HTTP server, `API` JSON envelopes/validation, `DB` persistent key-value storage. These are upstream modules in the pinned language source, not PF reimplementations.
+- **Compatibility surface:** the original PF modules and optional SQLite/scrypt native code remain covered with the earlier compiler pin through `tests/legacy-run.sh` and `tools/build-legacy.sh`.
 
-- **Implemented/tested**: source exists and the toolchain tests exercise it.
-- **Partial**: real functionality exists but not the requested complete capability.
-- **Missing**: not implemented in this upstream revision.
-- **External/integration-only**: relies on host or third-party behavior; not a POORIA runtime contract.
+## Current capability matrix
 
-## Observed subsystem matrix
-
-| Subsystem | Status | Evidence / boundary |
+| Area | Status | Limits / evidence |
 |---|---|---|
-| Lexer/parser/AST/sema | Implemented/tested | `src/lexer.c`, `parser.c`, `ast.h`, `sema.c`; upstream unit/integration tests and fuzz smoke. |
-| Compiler/IR/bytecode | Implemented/tested | `src/lower.c`, `codegen.c`, `bc.c`, verifier in `verify.c`; `por check/build/dis`. |
-| Type system | Partial | Statically checks primitives, records, `List[T]`, `Map[K,V]`, function and `Any` values; no general parametric user-defined types or classes. See `spec/POORIA.md`. |
-| Functions/closures/errors | Implemented/tested | `src/vm.c`, `gc.c`, `value.c`; first-class functions, cells, try/rescue and VM faults. No `finally` or structured resource scope. |
-| Modules | Partial | Compile-time standard-library, quoted file and installed-package imports in `src/compile.c`; module-level exports; no separate visibility/export declaration or namespace aliasing. |
-| Standard library | Partial | `lib/{Math,Strings,Collections,IO,Files,Time}.por`, embedded by `tools/embed.py`; narrow system APIs, not a comprehensive `std.*` library. |
-| JSON | Partial/internal | `src/json.c` and `.h` provide a C JSON parser/DOM for package metadata; not a standard POORIA runtime module in upstream baseline. PF adds a separate native bridge for its framework program. |
-| Filesystem | Partial | Existing `Files.por`/`natives.c` support basic whole-file and directory operations. No safe handle abstraction, path library, temp-file API or general cross-platform resource model. |
-| Networking | Partial/external | `src/http.c` is an outbound package/registry HTTP downloader. No general socket, listener, DNS, UDP, HTTP client/server public POORIA API in upstream runtime. PF's own POSIX-only native layer is outside the language repo. |
-| Async/concurrency | Missing | No async task scheduler, futures, event loop, or thread-safe VM contract. VM executes synchronously. |
-| Database | PF integration implemented (SQLite only) | `src/Database.por`, native `runtime/pf_database.c`, prepared parameters, transactions, migrations and query builder. No general upstream POORIA DB API; alternate backends/pools/async/ORM remain absent. See `DATABASE_CONNECTIVITY.md`. |
-| Password KDF | Implemented/integration-tested | `src/Auth.por` wraps OpenSSL `EVP_PBE_scrypt`; no account/auth/session framework. See `AUTHENTICATION.md` and `SECURITY_STATUS.md`. |
-| Package manager | Implemented/partial | `src/pkgman.c`, `resolver.c`, `registry.c`, `manifest.c`, `lockfile.c`, `zip.c`; local/registry workflows and integrity mechanisms have upstream tests. Does not create a PF plugin ABI. |
-| CLI | Implemented/partial | `src/cli.c`, `cmd_test.c`, `cmd_pkg.c`; `run/check/build/dis/repl/version/test/fmt/pkg`; selected features remain incomplete/stubbed. |
-| Formatter/testing | Implemented/partial | `src/fmt.c`, test command, upstream scripts. No coverage engine; do not infer from command names beyond verified CLI. |
-| Linter/docgen/LSP/debugger | Missing/stubbed | Upstream status classifies `lint`, `doc`, `clean`, `lsp`, `dbg` as stubs or missing, not usable tools. |
-| Platforms | Partial/external | Upstream Makefile and CI include POSIX and Windows/MinGW paths; this PF integration specifically uses POSIX sockets and `/dev/urandom`. Local run only verifies Linux. |
+| POORIA compiler/VM | Implemented/tested upstream | Current pinned compiler, static typing, modules, runtime, GC, bytecode verifier; upstream suite runs in `./tests/run.sh`. |
+| HTTP Web server | Implemented upstream, integrated | HTTP/1.1, sequential, synchronous, one request/connection, no TLS/keep-alive/concurrency. `Web` and latest language integration tests. |
+| Framework bootstrap/config | Implemented in PF | Typed defaults, env input/bounds, CORS origin validation, response headers; live process integration covers environment and invalid settings. |
+| Routing/middleware | Implemented upstream, configured in PF | Method/path routes, params, onion middleware; no advanced router groups or route generator in the current module. |
+| JSON REST | Implemented upstream, exercised | `API` envelopes, structural validation, malformed JSON/error mapping; resource CRUD lives in `framework/Resources.por`. |
+| Persistent data | Implemented upstream, integrated | `DB` key-value pages/index/WAL, transactions, process lock; not SQL, relational, queryable, or a multi-process DBMS. Resource persistence/restart tested. |
+| SQLite | Optional compatibility adapter | Separate `src/Database.por`/`runtime/pf_database.c`; prepared statements and transactional SQL tests run under legacy pin. Not the current framework Store. |
+| Password KDF | Optional compatibility helper | OpenSSL `EVP_PBE_scrypt`, OS entropy; exercised in current and legacy runtime. No user/auth/session system. |
+| Templates / static assets | Partial/upstream | Web static mount plus legacy PF escaped interpolation; context-specific template engine not provided. |
+| Filesystem | Partial/upstream | Whole-file and directory APIs; filesystem capability sandboxing and full portability policy absent. |
+| Async/concurrency | Missing | Single-threaded VM/server. |
+| Sessions/CSRF/authn/authz | Missing | No persistent sessions/cookies, CSRF framework, login, authorization policy, MFA, or rate limiting. |
+| TLS/deployment hardening | External/partial | Place trusted TLS proxy in front; do not expose the dev-grade server directly. |
+| CLI/tooling | Implemented/partial | `bin/pooria` delegates to current language CLI and provides `build`, `serve`, `test`, `doctor`; full scaffolding/generator workflow is not implemented. |
 
-## Test evidence from this framework checkout
+## Current test evidence
 
-`./tests/run.sh` passed on the local Linux environment and ran the pinned upstream `make test` plus PF checks. Upstream reports: 496 unit checks, 149 package checks, 49 integration, 69 package-manager integration, 10 examples, and seven fuzz-smoke targets at 3,000 iterations each. It emitted a compiler format-truncation warning and an operand-stack-overflow diagnostic on stderr despite exit status 0. These are recorded, not hidden. This run is not evidence for Windows/macOS CI.
+`make -C .build/pooria-language test PF_NATIVE_LIBS="$(tools/detect-native-libs.sh)"` passed with the current toolchain: 659 language unit checks, 149 package checks, 112 integration checks, 69 package-manager checks, 21 examples, 124 spec checks, and eight fuzz-smoke targets at 3,000 iterations each. `tests/framework_api_integration.py` passed against the actual POORIA server, covering CRUD, envelopes, malformed input, type validation, route errors, configured body limits, security/CORS headers, durable restart, and invalid configuration. The full `./tests/run.sh` also runs the retained legacy PF suite against the old compiler pin.
 
-## Scope boundary
+The current upstream suite emitted the known package-test format-truncation warning and operand-stack-overflow diagnostic despite exit status 0. These are not represented as fixed. Only Linux/POSIX was exercised locally.
 
-This report describes capabilities observed at the pinned revision and PF additions. It does not modify or certify `pooria-language` itself; maintainers should update the language source, specification, docs and CI in that repository before declaring those changes part of a language release.
+For exact architecture and reproduction steps see [`FRAMEWORK_IMPLEMENTATION.md`](FRAMEWORK_IMPLEMENTATION.md), [`FRAMEWORK_READINESS_AUDIT.md`](FRAMEWORK_READINESS_AUDIT.md), and [`SECURITY_STATUS.md`](SECURITY_STATUS.md).

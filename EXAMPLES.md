@@ -1,16 +1,24 @@
 # Examples
 
-All `.por` files below compile with the pinned POORIA compiler. Servers run synchronously until stopped; ports are listed in their source.
+## Current framework app
 
-- `examples/hello.por` — minimal text HTTP response (`127.0.0.1:8080`).
-- `examples/api.por` — JSON GET/POST API with route parameter, query decoding and JSON body (`127.0.0.1:18089`).
-- `examples/http_methods.por` — GET/POST/PUT/DELETE response examples (`127.0.0.1:8082`).
-- `examples/middleware.por` — middleware pipeline around a route (`127.0.0.1:8081`).
-- `examples/core.por` — DI factory resolution and in-process events.
-- `examples/named_routes.por` — named URL generation and parameter encoding.
-- `examples/json.por` — JSON parse/stringify through the native boundary.
-- `examples/validation.por` — required-field validation example.
-- `examples/template.por` — safe autoescaped text interpolation.
-- `examples/response.por` — response record and header helper.
+- `examples/framework-api/server.por` — POORIA Framework application built from `Web`, `API`, and `DB`, with validated config, security headers, and persistent JSON CRUD.
+- `tests/framework_api_integration.py` — black-box client harness for real HTTP behavior (test infrastructure only; app logic is POORIA).
 
-Run a console example with `./bin/pooria run examples/core.por`; start one server with `./bin/pooria run examples/api.por` and use its documented URL. These examples cover only implemented features. They are not database-backed CRUD, authentication, uploads, jobs, plugins, or a full-stack application; those examples remain blocked by missing framework implementations and are not fabricated.
+Run the current app:
+
+```sh
+./tools/build.sh
+PF_PORT=8080 PF_DATABASE=./items.db ./bin/pooria serve examples/framework-api/server.por
+```
+
+## Preserved compatibility examples
+
+The original PF API is retained under `examples/*.por` and `examples/framework-readiness/`; these programs target the earlier compiler pin and can be run/checked with:
+
+```sh
+./tools/build-legacy.sh
+PF_POR="$PWD/bin/por-pf-legacy" ./bin/pooria run examples/hello.por
+```
+
+The `legacy-run.sh` test suite verifies all supported legacy examples. New projects should use the current framework API and avoid mixing modules across compiler generations.

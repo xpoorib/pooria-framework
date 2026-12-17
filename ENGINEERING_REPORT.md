@@ -1,9 +1,11 @@
 # POORIA Framework Engineering Report
 
-- **Date:** 2026-12-15 (UTC)
-- **Branch:** `arena/5db096a4-pooria-framework`
+> **Current integration update:** The active framework now targets language commit `9260570e54ee33f0b5b4c603da2542628b23750c` and composes its built-in `Web`/`API`/`DB` stack from new POORIA modules in `framework/`. The original report below records the preceding legacy baseline and is retained as historical evidence; statements it makes about missing upstream Web/API/DB functionality are superseded by this update. Current details and evidence are in `docs/FRAMEWORK_IMPLEMENTATION.md` and `docs/STATUS.md`.
+
+- **Report baseline date:** 2026-12-15 (UTC)
+- **Current branch:** `arena/5db096a4-pooria-framework`
 - **Project version:** `0.1.0-dev`
-- **Overall status:** Experimental foundation delivered; the requested complete framework is **not complete** and is not production-ready.
+- **Overall status:** Runnable experimental framework foundation; not production-ready.
 
 ## 1. Implemented features
 
@@ -120,3 +122,11 @@ The following scope has since been implemented and exercised in this framework c
 - `tests/sqlite.por`, `tests/query_builder.por`, and `tests/passwords.por` are POORIA-level integration tests; `examples/database.por` is run by the full test runner.
 
 Build now requires host SQLite 3 and OpenSSL `libcrypto` with scrypt support. See `docs/DATABASE_CONNECTIVITY.md`, `docs/AUTHENTICATION.md`, and `docs/SECURITY_STATUS.md` for APIs, constraints and remaining blockers. Persistent/secure sessions, CSRF, authn/authz, rate limiting, alternate DB backends, ORM, pooling, and production readiness remain unimplemented. The repository still pins the same upstream compiler/VM and makes no claim that the upstream POORIA language now has a general DB or crypto API.
+
+## Current language-stack framework integration
+
+The active `tools/build.sh` now pins POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c`. The framework app composes the upstream `Web`, `API`, and `DB` modules rather than replacing them. Framework-specific POORIA modules in `framework/` add typed environment config, app bootstrap/middleware, a JSON resource store, CRUD routes and a password-KDF wrapper. `examples/framework-api/server.por` is the executable app; `docs/FRAMEWORK_IMPLEMENTATION.md` is its API and deployment guide.
+
+The current upstream suite passed: 659 unit checks, 149 package checks, 112 integration, 69 package integration, 21 examples, 124 spec checks and eight fuzz targets × 3,000 iterations. The live PF API integration passed CRUD, malformed/invalid input, status codes, bounded request body, header/CORS behavior, on-disk persistence across restart and invalid-config tests. `tests/run.sh` also runs the older full suite using `tools/build-legacy.sh` and its original compiler pin; this keeps old framework tests covered rather than claiming old syntax works on the current compiler.
+
+The framework's primary persistence is upstream's single-process key/value `DB` with WAL and transactions, **not SQL or an ORM**. The separate SQLite adapter remains optional compatibility code. The current stack still lacks TLS (deploy behind a trusted proxy), async/concurrency, secure sessions/cookies, CSRF, authn/authz, rate limiting, MFA and production certification. The full test output retains the upstream truncation warning and stack-overflow diagnostic; neither is claimed fixed.
