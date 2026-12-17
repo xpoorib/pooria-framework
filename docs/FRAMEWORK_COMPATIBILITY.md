@@ -8,8 +8,8 @@ The active build pins `xpoorib/pooria-language` commit `9260570e54ee33f0b5b4c603
 | Routing | `Web.get/post/put/del`; `framework/Resources.por` | Implemented/integrated | Exact method + path params; no advanced grouping/reverse routing in current layer. |
 | Middleware | `Web.middleware`; PF response header middleware and `API.errors()` | Implemented/integrated | Order-sensitive synchronous onion chain. |
 | Configuration | `Config.load()` from PF_* env variables | Implemented/tested | Validates port/body bounds and CORS origin; secrets manager absent. |
-| REST/API | `API` envelopes/body validation; `/health` + item CRUD | Implemented/tested | Generic errors hidden/mapped; no auth or OpenAPI generation. |
-| Persistent records | `Store` over `DB` | Implemented/tested | JSON records in persistent KV store, WAL/transaction/lock; not SQL, ORM, or multi-process DBMS. |
+| REST/API | `API` envelopes plus `Resources.register` schema descriptors; `/health`, items and notes | Implemented/tested | Required/optional scalar fields, allowlisted fields, ID checks; no auth or OpenAPI generation. |
+| Persistent records | `Store.collection` CRUD over `DB` | Implemented/tested | Namespaced JSON collections, stable integer IDs, numeric ordering, WAL transactions and restart persistence; page-size bounded, not SQL/ORM or multi-process DBMS. |
 | Optional SQLite | `Database`/`Migrations`/`QueryBuilder` in legacy API | Compatibility feature | Prepared SQL, transactions, migrations; host SQLite dependency and legacy compiler pin. Not used by current Store. |
 | Password KDF | `framework/Auth.por` + `runtime/pf_security.c` | Implemented helper | OpenSSL scrypt + OS entropy; no account/auth/session lifecycle. |
 | Security headers | middleware in `Framework.por` | Implemented | A few baseline headers only, not a complete policy or threat-model certification. |

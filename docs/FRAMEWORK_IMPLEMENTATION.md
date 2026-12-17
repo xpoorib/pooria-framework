@@ -6,8 +6,8 @@ The primary framework stack in this repository targets the language toolchain pi
 
 - `framework/Config.por` — typed configuration from `PF_HOST`, `PF_PORT`, `PF_DATABASE`, `PF_MAX_BODY`, and `PF_CORS_ORIGIN`; validates bounds and restricts CORS origins to `*` or a simple HTTP(S) origin.
 - `framework/Framework.por` — application bootstrap, configured body limits, generic API error mapping, opt-in CORS, and response security headers.
-- `framework/Store.por` — JSON resource storage over the language's persistent `DB` key-value store; uses WAL-backed transactions for writes.
-- `framework/Resources.por` — CRUD resource route registration, JSON body/type validation, positive IDs, and consistent API envelopes.
+- `framework/Store.por` — namespaced document collections with stable numeric IDs, JSON serialization, ordered listing, CRUD, and WAL-backed transactions over the language's persistent `DB` key-value store.
+- `framework/Resources.por` — schema-driven CRUD route registration, scalar-type/required-field/unknown-field checks, bounded record encoding, positive IDs, and consistent API envelopes.
 - `framework/Auth.por` — optional password hashing/verification wrapper over OpenSSL scrypt from the small native bridge. This is a KDF utility only, not login, authorization, or session management.
 
 The current executable is built from the upstream language compiler/VM with the small PF native registry hook; the upstream `Web` transport, `API` envelope/validation helpers and `DB` page/WAL/index implementation remain their real implementations. PF does not fork or rewrite those components.
@@ -27,12 +27,25 @@ Routes:
 |---|---|---|
 | GET | `/health` | `{ok:true,data:{status:"up"}}` |
 | GET | `/api/items` | List JSON records |
-| POST | `/api/items` | Create `{name, description?}`; 201 response |
+| POST | `/api/items` | Create schema-validated `{name, description?}`; 201 response |
 | GET | `/api/items/:id` | Read record |
-| PUT | `/api/items/:id` | Replace name/description |
+| PUT | `/api/items/:id` | Replace fields permitted by the resource schema |
 | DELETE | `/api/items/:id` | Delete; empty 204 response |
+| GET/POST/PUT/DELETE | `/api/notes[/:id]` | A second resource showing text, integer, number, and boolean field descriptors |
 
-API responses use the standard `API` envelope. Invalid JSON and request validation become 400, absent records 404, unsupported methods 405, and bounded body parsing 413. `DB` persists records to disk and holds an exclusive lock while the process is running.
+Resource schemas are POORIA maps built with `Resources.field("text"|"integer"|"number"|"boolean", required, max_length)`. Registration is generic across collections:
+
+```pooria
+let documents be Store.collection(store, "documents").
+let schema as Map[Text, Any] be {
+  "title": Resources.field("text", true, 160),
+  "views": Resources.field("integer", true, 0),
+  "score": Resources.field("number", false, 0)
+}.
+Resources.register(application, documents, "/api/documents", schema).
+```
+
+Unknown body keys and client-supplied IDs are rejected. Each serialized document is capped at 3400 bytes so it fits the current page-backed DB record format; oversized requests receive a validation response rather than being silently truncated. API responses use the standard `API` envelope. Invalid JSON and request validation become 400, absent records 404, unsupported methods 405, and bounded body parsing 413. `DB` persists records to disk and holds an exclusive lock while the process is running.
 
 ## Database boundary
 
@@ -40,7 +53,7 @@ The current framework uses official `DB`: a persistent key/value storage engine 
 
 ## Verification
 
-`tests/framework_api_integration.py` starts the real POORIA server and performs HTTP health, CRUD, invalid JSON/field/ID, 404/405/204, configured size-limit, security/CORS header, restart-persistence, and invalid-configuration checks. The test runner also runs the full legacy PF suite against its original pinned compiler and the latest pinned language suite against the current stack. Run everything with `./tests/run.sh`.
+`tests/framework_store.por` checks collection namespace isolation, name validation, server-assigned IDs, failed-write transaction rollback, CRUD, and GC-stress behavior. `tests/framework_api_integration.py` starts the real POORIA server and performs HTTP health, two independent schema-defined collections, typed scalar validation, unknown-field rejection, numeric ID ordering, record/page-size bounds, invalid JSON/field/ID, 404/405/204, configured request size-limit, security/CORS headers, restart-persistence, and invalid-configuration checks. The test runner also runs the full legacy PF suite against its original pinned compiler and the latest pinned language suite against the current stack. Run everything with `./tests/run.sh`.
 
 ## Known limits
 

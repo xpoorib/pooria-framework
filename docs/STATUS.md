@@ -16,7 +16,7 @@
 | Framework bootstrap/config | Implemented in PF | Typed defaults, env input/bounds, CORS origin validation, response headers; live process integration covers environment and invalid settings. |
 | Routing/middleware | Implemented upstream, configured in PF | Method/path routes, params, onion middleware; no advanced router groups or route generator in the current module. |
 | JSON REST | Implemented upstream, exercised | `API` envelopes, structural validation, malformed JSON/error mapping; resource CRUD lives in `framework/Resources.por`. |
-| Persistent data | Implemented upstream, integrated | `DB` key-value pages/index/WAL, transactions, process lock; not SQL, relational, queryable, or a multi-process DBMS. Resource persistence/restart tested. |
+| Persistent data | Implemented upstream, integrated | `DB` key-value pages/index/WAL, transactions, process lock; PF adds namespaced JSON collections, stable numeric IDs, CRUD, ordering, and transactional writes. Not SQL, relational, or a multi-process DBMS. |
 | SQLite | Optional compatibility adapter | Separate `src/Database.por`/`runtime/pf_database.c`; prepared statements and transactional SQL tests run under legacy pin. Not the current framework Store. |
 | Password KDF | Optional compatibility helper | OpenSSL `EVP_PBE_scrypt`, OS entropy; exercised in current and legacy runtime. No user/auth/session system. |
 | Templates / static assets | Partial/upstream | Web static mount plus legacy PF escaped interpolation; context-specific template engine not provided. |
@@ -28,7 +28,7 @@
 
 ## Current test evidence
 
-`make -C .build/pooria-language test PF_NATIVE_LIBS="$(tools/detect-native-libs.sh)"` passed with the current toolchain: 659 language unit checks, 149 package checks, 112 integration checks, 69 package-manager checks, 21 examples, 124 spec checks, and eight fuzz-smoke targets at 3,000 iterations each. `tests/framework_api_integration.py` passed against the actual POORIA server, covering CRUD, envelopes, malformed input, type validation, route errors, configured body limits, security/CORS headers, durable restart, and invalid configuration. The full `./tests/run.sh` also runs the retained legacy PF suite against the old compiler pin.
+`make -C .build/pooria-language test PF_NATIVE_LIBS="$(tools/detect-native-libs.sh)"` passed with the current toolchain: 659 language unit checks, 149 package checks, 112 integration checks, 69 package-manager checks, 21 examples, 124 spec checks, and eight fuzz-smoke targets at 3,000 iterations each. `tests/framework_store.por` passed with GC stress, covering namespace isolation, server-assigned IDs, failed-write rollback and CRUD. `tests/framework_api_integration.py` passed against the actual POORIA server, covering multiple schema-defined resources, scalar validation, unknown-field rejection, numeric ID ordering, page-size bounds, envelopes, malformed input, route errors, configured body limits, security/CORS headers, durable restart, and invalid configuration. The full `./tests/run.sh` also runs the retained legacy PF suite against the old compiler pin.
 
 The current upstream suite emitted the known package-test format-truncation warning and operand-stack-overflow diagnostic despite exit status 0. These are not represented as fixed. Only Linux/POSIX was exercised locally.
 
