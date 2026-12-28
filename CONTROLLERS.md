@@ -11,4 +11,4 @@ let schema as Map[Text, Any] be {
 Resources.register(application, collection, "/api/items", schema).
 ```
 
-`framework/Resources.por` registers list/create/read/replace/delete handlers using POORIA `Web` routes and `API` envelopes. Use custom `Web.get/post/...` function handlers for behavior that does not fit simple CRUD. There is no reflection-based action discovery, controller base class, or generator. The previous `Router`-style handlers remain documented in the compatibility examples only.
+`framework/Resources.pooria` registers list/create/read/replace/delete handlers using POORIA `Web` routes and `API` envelopes. Use custom `Web.get/post/...` function handlers for behavior that does not fit simple CRUD. There is no reflection-based action discovery, controller base class, or generator. The previous `Router`-style handlers remain documented in the compatibility examples only.

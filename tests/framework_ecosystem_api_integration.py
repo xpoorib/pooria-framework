@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real HTTP integration from the PF POORIA client to ecosystem api/server.por.
+"""Real HTTP integration from the PF POORIA client to ecosystem api/server.pooria.
 
 Set PF_ECOSYSTEM_POR to a built pooria-ecosystem executable. This is kept
 opt-in because the two repositories are independently built distributions.
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ECOSYSTEM_ROOT = Path(os.environ.get("PF_ECOSYSTEM_ROOT", ROOT / ".build" / "pooria-ecosystem-current")).resolve()
 ECOSYSTEM_POR = Path(os.environ.get("PF_ECOSYSTEM_POR", ECOSYSTEM_ROOT / "por")).resolve()
 PF_POR = Path(os.environ.get("PF_TEST_POR", ROOT / "bin" / "por-pf")).resolve()
-CLIENT_PROGRAM = ROOT / "tests" / "framework_ecosystem_api_client.por"
+CLIENT_PROGRAM = ROOT / "tests" / "framework_ecosystem_api_client.pooria"
 
 
 def start_service(database: Path):
@@ -32,7 +32,7 @@ def start_service(database: Path):
         POR_API_POR=str(ECOSYSTEM_POR),
     )
     process = subprocess.Popen(
-        [str(ECOSYSTEM_POR), "run", "api/server.por"],
+        [str(ECOSYSTEM_POR), "run", "api/server.pooria"],
         cwd=ECOSYSTEM_ROOT,
         env=env,
         stdout=subprocess.PIPE,

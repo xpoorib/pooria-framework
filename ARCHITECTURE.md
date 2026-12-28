@@ -1,6 +1,6 @@
 # Architecture
 
-The current integration keeps application and persistence policy in POORIA. It uses the official language project's `Web` and `API` modules plus a POORIA `PooriaDB` module over the separately maintained SQL engine. PF-specific configuration and resource behavior are in `framework/`. The primary app is `examples/framework-api/server.por`.
+The current integration keeps application and persistence policy in POORIA. It uses the official language project's `Web` and `API` modules plus a POORIA `PooriaDB` module over the separately maintained SQL engine. PF-specific configuration and resource behavior are in `framework/`. The primary app is `examples/framework-api/server.pooria`.
 
 ## Current execution path
 
@@ -8,12 +8,12 @@ The current integration keeps application and persistence policy in POORIA. It u
 
 Current modules:
 
-- `framework/Config.por`: typed environment-based settings and range/origin validation.
-- `framework/Framework.por`: Web app creation, middleware, headers and serving.
-- `framework/PooriaDB.por`: POORIA-facing SQL operations through the native PooriaDB binding.
-- `framework/Store.por`: JSON resource records persisted in PooriaDB tables with bound values and transactions.
-- `framework/Resources.por`: CRUD route registration and validation.
-- `framework/Auth.por`: password-KDF wrapper only.
+- `framework/Config.pooria`: typed environment-based settings and range/origin validation.
+- `framework/Framework.pooria`: Web app creation, middleware, headers and serving.
+- `framework/PooriaDB.pooria`: POORIA-facing SQL operations through the native PooriaDB binding.
+- `framework/Store.pooria`: JSON resource records persisted in PooriaDB tables with bound values and transactions.
+- `framework/Resources.pooria`: CRUD route registration and validation.
+- `framework/Auth.pooria`: password-KDF wrapper only.
 
 The `Web` server and API envelopes/error helpers remain upstream POORIA implementations. C supplies host integration, the legacy optional SQLite adapter, OpenSSL scrypt, and a narrow value/handle binding to PooriaDB. The language project's own `DB` remains a separate key-value module and is not the current framework Store backend.
 

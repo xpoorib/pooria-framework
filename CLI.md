@@ -4,8 +4,8 @@
 
 ```sh
 ./bin/pooria help
-./bin/pooria run examples/framework-api/server.por
-./bin/pooria check framework/Store.por
+./bin/pooria run examples/framework-api/server.pooria
+./bin/pooria check framework/Store.pooria
 ./bin/pooria fmt --check framework
 ```
 
@@ -16,4 +16,4 @@ Framework shims:
 - `pooria test` runs both current and retained compatibility suites via `tests/run.sh`.
 - `pooria doctor` prints the language version and checks required native library linkability.
 
-The old POORIA-based command dispatcher in `src/Cli.por` remains solely for the compatibility runtime and is selected by the legacy test harness. No app scaffolding, migration generator, or deployment packager is claimed.
+The old POORIA-based command dispatcher in `src/Cli.pooria` remains solely for the compatibility runtime and is selected by the legacy test harness. No app scaffolding, migration generator, or deployment packager is claimed.

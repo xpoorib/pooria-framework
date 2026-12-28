@@ -1,14 +1,14 @@
 # Legacy SQLite database connectivity
 
-This page documents the older PF `src/Database.por` compatibility adapter only. The current framework Store instead uses the pinned PooriaDB SQL engine through `framework/PooriaDB.por`; see [`../DATABASE.md`](../DATABASE.md).
+This page documents the older PF `src/Database.pooria` compatibility adapter only. The current framework Store instead uses the pinned PooriaDB SQL engine through `framework/PooriaDB.pooria`; see [`../DATABASE.md`](../DATABASE.md).
 
 ## Capability status
 
-- **SQLite connections: implemented and runtime-tested** through SQLite's C library via a small native boundary and `src/Database.por`.
+- **SQLite connections: implemented and runtime-tested** through SQLite's C library via a small native boundary and `src/Database.pooria`.
 - **Parameterized single-statement execution and typed row queries: implemented and integration-tested.** Supported values are Nil, Bool, Int, finite Num and Text; SQLite BLOBs are deliberately rejected on reads.
 - **Transactions: implemented** (`begin` uses `BEGIN IMMEDIATE`; `commit` / `rollback` propagate SQLite errors).
-- **Transactional migrations: implemented and integration-tested** in `src/Migrations.por`. `up` / `down` scripts are explicitly trusted application-owned SQL, executed as an atomic transaction with the version row.
-- **Query builder: implemented and integration-tested** in `src/QueryBuilder.por`; identifiers and operators are validated and values remain bound.
+- **Transactional migrations: implemented and integration-tested** in `src/Migrations.pooria`. `up` / `down` scripts are explicitly trusted application-owned SQL, executed as an atomic transaction with the version row.
+- **Query builder: implemented and integration-tested** in `src/QueryBuilder.pooria`; identifiers and operators are validated and values remain bound.
 - **Other SQL backends, connection pools, async queries, streaming cursors, BLOB values, ORM relations and automatic schema diffing: not implemented.**
 
 ## Example
@@ -29,4 +29,4 @@ Never interpolate request/user values into SQL. `Database.execute` and `Database
 
 A usable SQLite shared library and OpenSSL `libcrypto` with `EVP_PBE_scrypt` are required to build the PF executable. `tools/detect-native-libs.sh` probes linkability and uses standard `-lsqlite3 -lcrypto` names where available; in this Linux environment it falls back to versioned system sonames. Set `PF_NATIVE_LIBS` when linking against nonstandard library names. The vendored-in-PF minimal declarations in `runtime/pf_sqlite_api.h` avoid depending on development headers, but **do not bundle either native library**. The system SQLite library is loaded dynamically by the operating system.
 
-`tests/sqlite.por` exercises actual system SQLite in an in-memory database, including query binding, injection-shaped data, transactions, migrations, DDL rollback and failure cases. Run `./tests/run.sh` for the full suite.
+`tests/sqlite.pooria` exercises actual system SQLite in an in-memory database, including query binding, injection-shaped data, transactions, migrations, DDL rollback and failure cases. Run `./tests/run.sh` for the full suite.

@@ -17,11 +17,11 @@ The current language source supplies a test-backed HTTP/1.1 server and JSON REST
 | Compiler / VM / verifier / GC | Implemented/tested upstream | Pinned compiler sources and current upstream suite; see test summary below. |
 | Standard library | Implemented/partial | Current `lib/` includes `Web`, `API`, `DB`, `Net`, `JSON`, `Binary`, `Files`, `Collections`, `Strings`, etc.; each guide documents unsupported behavior. |
 | HTTP server | Implemented/partial | `Web` serves HTTP/1.1 requests with routing, params, middleware, response helpers and body/header limits. Sequential, connection-close only, no TLS or concurrency. |
-| Framework app/config | Implemented/tested here | `framework/Config.por` validates environment values; `Framework.por` wires Web/API middleware; integration checks invalid ports, CORS injection strings and size limits. |
-| REST/API layer | Implemented/partial | `API` JSON envelopes, validation and JSON error mapping; `Resources.por` registers CRUD handlers. No auth policy/OpenAPI. |
+| Framework app/config | Implemented/tested here | `framework/Config.pooria` validates environment values; `Framework.pooria` wires Web/API middleware; integration checks invalid ports, CORS injection strings and size limits. |
+| REST/API layer | Implemented/partial | `API` JSON envelopes, validation and JSON error mapping; `Resources.pooria` registers CRUD handlers. No auth policy/OpenAPI. |
 | Persistence | Implemented in PF, experimental backend | `Store` uses the pinned PooriaDB C engine through a POORIA wrapper/native bridge; tests cover bound values, transactions, typed reads, reopen and API persistence. The engine documents a limited SQL subset, non-thread-safe handles and one-writer process assumption; durability and production readiness are not established. Language `DB` is a separate KV module. |
-| PF SQLite adapter | Implemented as optional legacy extension | `runtime/pf_database.c` uses actual SQLite prepared statements; `src/Database.por` and tests run against the previous compiler path. Not the primary current `Store`. |
-| Password KDF | Implemented helper | `framework/Auth.por` delegates to OpenSSL EVP scrypt and OS entropy. This does not implement authentication/session management. |
+| PF SQLite adapter | Implemented as optional legacy extension | `runtime/pf_database.c` uses actual SQLite prepared statements; `src/Database.pooria` and tests run against the previous compiler path. Not the primary current `Store`. |
+| Password KDF | Implemented helper | `framework/Auth.pooria` delegates to OpenSSL EVP scrypt and OS entropy. This does not implement authentication/session management. |
 | Filesystem | Partial | Upstream Files module has whole-file/directory access and locking; no capability sandbox or complete cross-platform policy. |
 | Packages / tests / formatter | Implemented/partial upstream | Current language package manager and tests are part of the pinned source. PF test runner retains the older framework tests separately. |
 | Async / concurrency | Missing | No async scheduler or VM thread-safety guarantee; Web processes requests sequentially. |
@@ -39,7 +39,7 @@ The upstream suite still prints an existing `tests/pkg.c` format-truncation warn
 
 ```sh
 ./tools/build.sh
-./bin/pooria check examples/framework-api/server.por
+./bin/pooria check examples/framework-api/server.pooria
 python3 tests/framework_api_integration.py
 ./tests/run.sh
 ```

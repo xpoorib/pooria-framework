@@ -4,21 +4,21 @@ The primary framework stack in this repository targets the language toolchain pi
 
 ## Current modules
 
-- `framework/Config.por` — typed configuration from `PF_HOST`, `PF_PORT`, `PF_DATABASE`, `PF_MAX_BODY`, and `PF_CORS_ORIGIN`; validates bounds and restricts CORS origins to `*` or a simple HTTP(S) origin.
-- `framework/Framework.por` — application bootstrap, configured body limits, error-envelope mapping for the ecosystem API contract, opt-in CORS, and response security headers.
-- `framework/EcosystemAPI.por` — optional outbound POORIA HTTP client for the real ecosystem API service: health/version/modules, program CRUD, compile checks, run jobs, and run history.
-- `framework/PooriaDB.por` / `PooriaDBNative.por` — typed POORIA SQL API and declarations for the pinned native bridge (connections, parameterized query/execute, transactions, verification).
-- `framework/Store.por` — namespaced JSON document collections with stable numeric IDs, ordered listing, CRUD, and transactional sequence/record writes in PooriaDB tables.
-- `framework/Resources.por` — schema-driven CRUD route registration, scalar-type/required-field/unknown-field checks, bounded record encoding, positive IDs, and consistent API envelopes.
-- `framework/Auth.por` — optional password hashing/verification wrapper over OpenSSL scrypt from the small native bridge. This is a KDF utility only, not login, authorization, or session management.
+- `framework/Config.pooria` — typed configuration from `PF_HOST`, `PF_PORT`, `PF_DATABASE`, `PF_MAX_BODY`, and `PF_CORS_ORIGIN`; validates bounds and restricts CORS origins to `*` or a simple HTTP(S) origin.
+- `framework/Framework.pooria` — application bootstrap, configured body limits, error-envelope mapping for the ecosystem API contract, opt-in CORS, and response security headers.
+- `framework/EcosystemAPI.pooria` — optional outbound POORIA HTTP client for the real ecosystem API service: health/version/modules, program CRUD, compile checks, run jobs, and run history.
+- `framework/PooriaDB.pooria` / `PooriaDBNative.pooria` — typed POORIA SQL API and declarations for the pinned native bridge (connections, parameterized query/execute, transactions, verification).
+- `framework/Store.pooria` — namespaced JSON document collections with stable numeric IDs, ordered listing, CRUD, and transactional sequence/record writes in PooriaDB tables.
+- `framework/Resources.pooria` — schema-driven CRUD route registration, scalar-type/required-field/unknown-field checks, bounded record encoding, positive IDs, and consistent API envelopes.
+- `framework/Auth.pooria` — optional password hashing/verification wrapper over OpenSSL scrypt from the small native bridge. This is a KDF utility only, not login, authorization, or session management.
 
-The executable is built from the pinned upstream language compiler/VM plus PF's native registry hook and PooriaDB's static library. The upstream `Web`, `API`, and `HTTP` modules remain their real implementations. PF maps server-side errors to the ecosystem `{ok,data}` / `{ok,error:{code,message}}` contract and provides an opt-in `EcosystemAPI` client that performs real HTTP requests to `pooria-ecosystem/api/server.por`; the live integration test starts that upstream server and exercises CRUD and error responses. The client is separate from the framework's own server and Store: it does not import or replace ecosystem `App`, server, or database modules. The language `DB` remains available as a separate key/value facility but is not the framework Store backend.
+The executable is built from the pinned upstream language compiler/VM plus PF's native registry hook and PooriaDB's static library. The upstream `Web`, `API`, and `HTTP` modules remain their real implementations. PF maps server-side errors to the ecosystem `{ok,data}` / `{ok,error:{code,message}}` contract and provides an opt-in `EcosystemAPI` client that performs real HTTP requests to `pooria-ecosystem/api/server.pooria`; the live integration test starts that upstream server and exercises CRUD and error responses. The client is separate from the framework's own server and Store: it does not import or replace ecosystem `App`, server, or database modules. The language `DB` remains available as a separate key/value facility but is not the framework Store backend.
 
 ## Run
 
 ```sh
 ./tools/build.sh
-PF_PORT=8080 PF_DATABASE=./items.db ./bin/pooria serve examples/framework-api/server.por
+PF_PORT=8080 PF_DATABASE=./items.db ./bin/pooria serve examples/framework-api/server.pooria
 ```
 
 The server defaults to `127.0.0.1` and port `0` (OS-selected ephemeral port). It prints its bound URL. Set `PF_HOST=0.0.0.0` only when deliberately exposing the service behind an appropriate network boundary. `PF_CORS_ORIGIN` is disabled by default; it can be set to `*` or one validated origin. `PF_MAX_BODY` defaults to 1 MiB and accepts 1 KiB through 16 MiB.
@@ -66,13 +66,13 @@ Unknown body keys and client-supplied IDs are rejected. Each serialized document
 
 ## Database boundary
 
-The current framework Store uses the distinct `pooria-db` engine through `framework/PooriaDB.por` and `runtime/pf_pooriadb.c`. The POORIA wrapper supports positional `?` parameters, typed query rows, single-statement execution, explicit transactions, and engine verification. The Store creates `pf_records` and `pf_sequences` tables; JSON records are namespaced by collection and keyed by monotonically increasing integer IDs. Data values are bound, never interpolated into SQL.
+The current framework Store uses the distinct `pooria-db` engine through `framework/PooriaDB.pooria` and `runtime/pf_pooriadb.c`. The POORIA wrapper supports positional `?` parameters, typed query rows, single-statement execution, explicit transactions, and engine verification. The Store creates `pf_records` and `pf_sequences` tables; JSON records are namespaced by collection and keyed by monotonically increasing integer IDs. Data values are bound, never interpolated into SQL.
 
-This is a thin document-store layer over an **experimental SQL engine**, not a full ORM or production-ready database. The current binding is embedded and synchronous; the upstream engine documents that handles are not thread-safe and assumes one writer process per file. PooriaDB's durability, concurrency, corruption recovery, and security guarantees are not established. The language project's built-in `DB` remains a separate page-backed key/value module and is not used by `Store`. The SQLite adapter under `src/Database.por` remains for the older PF API only.
+This is a thin document-store layer over an **experimental SQL engine**, not a full ORM or production-ready database. The current binding is embedded and synchronous; the upstream engine documents that handles are not thread-safe and assumes one writer process per file. PooriaDB's durability, concurrency, corruption recovery, and security guarantees are not established. The language project's built-in `DB` remains a separate page-backed key/value module and is not used by `Store`. The SQLite adapter under `src/Database.pooria` remains for the older PF API only.
 
 ## Verification
 
-`tests/framework_pooriadb.por` exercises the native binding under GC stress, including typed values, parameter binding, transaction rollback, SQL misuse rejection, verification, and reopen persistence. `tests/framework_store.por` checks collection isolation, name validation, server-assigned/non-reused IDs, transactional writes, CRUD, and persistence across close/reopen. `tests/framework_api_integration.py` starts the real POORIA server and exercises health, schema-defined collections, validation, ordering, size bounds, errors, CORS/security headers, and persistence across process restart. The test runner also runs the full legacy PF suite against its original pinned compiler and the latest pinned language suite against the current stack. Run everything with `./tests/run.sh`.
+`tests/framework_pooriadb.pooria` exercises the native binding under GC stress, including typed values, parameter binding, transaction rollback, SQL misuse rejection, verification, and reopen persistence. `tests/framework_store.pooria` checks collection isolation, name validation, server-assigned/non-reused IDs, transactional writes, CRUD, and persistence across close/reopen. `tests/framework_api_integration.py` starts the real POORIA server and exercises health, schema-defined collections, validation, ordering, size bounds, errors, CORS/security headers, and persistence across process restart. The test runner also runs the full legacy PF suite against its original pinned compiler and the latest pinned language suite against the current stack. Run everything with `./tests/run.sh`.
 
 ## Known limits
 

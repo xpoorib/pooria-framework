@@ -19,7 +19,7 @@ Linux/POSIX, Git, a C11 compiler, Make, Python 3, pthreads, SQLite 3, and OpenSS
 ## Run the framework API
 
 ```sh
-PF_PORT=8080 PF_DATABASE=./items.pdb ./bin/pooria serve examples/framework-api/server.por
+PF_PORT=8080 PF_DATABASE=./items.pdb ./bin/pooria serve examples/framework-api/server.pooria
 ```
 
 Defaults: `PF_HOST=127.0.0.1`, `PF_PORT=0` (OS-selected ephemeral port), `PF_DATABASE` in the system temp directory, `PF_MAX_BODY=1048576`, and no CORS. The server prints its actual listening URL. Do not bind to public interfaces without a suitable TLS-terminating proxy and deployment controls.
@@ -34,7 +34,7 @@ Endpoints:
 - `DELETE /api/items/:id`
 - `GET/POST/PUT/DELETE /api/notes[/:id]` — demonstrates independent typed schema fields
 
-Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). The current `Store` persists framework collections in PooriaDB tables through the POORIA `PooriaDB` module and a small native binding; it is a thin document layer, not a full ORM. PooriaDB is separately maintained, pinned by the build, and experimental. The language project's built-in `DB` remains a distinct key/value store and is not used by this `Store`. `framework/EcosystemAPI.por` is a real optional HTTP client for the separate `pooria-ecosystem` REST service; it does not substitute ecosystem `App` or database modules for this framework's server or Store. A separate SQLite compatibility adapter remains under the older PF API. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for repository boundaries.
+Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). The current `Store` persists framework collections in PooriaDB tables through the POORIA `PooriaDB` module and a small native binding; it is a thin document layer, not a full ORM. PooriaDB is separately maintained, pinned by the build, and experimental. The language project's built-in `DB` remains a distinct key/value store and is not used by this `Store`. `framework/EcosystemAPI.pooria` is a real optional HTTP client for the separate `pooria-ecosystem` REST service; it does not substitute ecosystem `App` or database modules for this framework's server or Store. A separate SQLite compatibility adapter remains under the older PF API. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for repository boundaries.
 
 ## POORIA example
 
@@ -56,7 +56,7 @@ Resources.register(application, items, "/api/items", schema).
 Framework.run(application).
 ```
 
-The actual complete server is [`examples/framework-api/server.por`](examples/framework-api/server.por), exercised over TCP by `tests/framework_api_integration.py`.
+The actual complete server is [`examples/framework-api/server.pooria`](examples/framework-api/server.pooria), exercised over TCP by `tests/framework_api_integration.py`.
 
 ## Repository map
 
@@ -74,7 +74,7 @@ The current stack is synchronous, sequential, HTTP/1.1 only, and connection-clos
 
 ## Legacy API
 
-The earlier PF API (`src/Http.por`, `Router.por`, middleware, DI, events, plus the SQLite adapter) remains in the repository and continues to have its own pinned-toolchain integration suite. New applications should start with the current `framework/` modules, the language project's official `Web`/`API`, and PF's experimental PooriaDB-backed `Store`.
+The earlier PF API (`src/Http.pooria`, `Router.pooria`, middleware, DI, events, plus the SQLite adapter) remains in the repository and continues to have its own pinned-toolchain integration suite. New applications should start with the current `framework/` modules, the language project's official `Web`/`API`, and PF's experimental PooriaDB-backed `Store`.
 
 ## License
 

@@ -12,7 +12,7 @@ cd pooria-framework
 ./tools/build.sh
 ```
 
-The build fetches POORIA language at the exact revision pinned in `tools/build.sh`, adds the small PF native registry hook, and writes `bin/por-pf`. The current framework modules are ordinary `.por` files under `framework/`. The upstream checkout and generated files live under ignored `.build/`.
+The build fetches POORIA language at the exact revision pinned in `tools/build.sh`, adds the small PF native registry hook, and writes `bin/por-pf`. The current framework modules are ordinary `.pooria` files under `framework/`. The upstream checkout and generated files live under ignored `.build/`.
 
 To run the preserved prior framework/compiler integration only:
 
@@ -25,7 +25,7 @@ To run the preserved prior framework/compiler integration only:
 
 ```sh
 ./bin/pooria doctor
-./bin/pooria check examples/framework-api/server.por
+./bin/pooria check examples/framework-api/server.pooria
 ./tests/run.sh
 ```
 

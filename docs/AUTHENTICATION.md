@@ -2,7 +2,7 @@
 
 ## Implemented
 
-`src/Auth.por` exposes password hash and verify helpers. They call the system OpenSSL `EVP_PBE_scrypt` implementation, with a random 16-byte salt read from `/dev/urandom`, scrypt parameters N=16384, r=8, p=1, 32-byte derived key, and a 64 MiB maximum memory budget. The self-describing `$pf-scrypt$16384$8$1$...` encoding is validated before work; derived keys are compared in constant time. The encoded string stores no plaintext password. `tests/passwords.por` and `examples/database.por` exercise the real OpenSSL-linked implementation.
+`src/Auth.pooria` exposes password hash and verify helpers. They call the system OpenSSL `EVP_PBE_scrypt` implementation, with a random 16-byte salt read from `/dev/urandom`, scrypt parameters N=16384, r=8, p=1, 32-byte derived key, and a 64 MiB maximum memory budget. The self-describing `$pf-scrypt$16384$8$1$...` encoding is validated before work; derived keys are compared in constant time. The encoded string stores no plaintext password. `tests/passwords.pooria` and `examples/database.pooria` exercise the real OpenSSL-linked implementation.
 
 This is a real KDF primitive, not a complete authentication system. The encoding is a PF-defined format, not a standardized PHC string. Applications should use TLS, rate-limit login attempts, and define account recovery/upgrade policy. Availability of system entropy and OpenSSL scrypt support is required.
 

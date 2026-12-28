@@ -16,7 +16,7 @@ It does **not** claim a database: the upstream language and inspected `pooria-db
 ```sh
 ./tools/build.sh
 PF_READINESS_MODE=demo PF_READINESS_GREETING=Welcome \
-  ./bin/pooria run examples/framework-readiness/server.por
+  ./bin/pooria run examples/framework-readiness/server.pooria
 ```
 
 The service listens on loopback `127.0.0.1:18090`:

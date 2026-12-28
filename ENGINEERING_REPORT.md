@@ -15,17 +15,17 @@ Implemented and exercised through the official POORIA compiler/VM:
 - A C host boundary for JSON conversion, URL and path decoding/encoding, strict Base64 conversion, OS-backed random token material, IPv4 sockets and bounded HTTP request parsing, response writing, selected filesystem/environment operations, and subprocess execution for CLI orchestration.
 - POORIA modules for responses, synchronous HTTP serving, exact-method routing, path parameters, route prefixes, named GET URL generation, middleware, explicit dependency factory/instance bindings, synchronous events, required-field/text-length validation, HTML text escaping, and autoescaped text-template interpolation.
 - A POORIA-side CLI dispatching `help`, `build`, `check FILE`, `run FILE`, `serve FILE`, `test`, and `doctor`. `serve` currently aliases `run`; `build` builds the pinned toolchain/bridge rather than producing an app-specific artifact.
-- Ten runnable `.por` examples for implemented capabilities and a TCP integration test that runs an actual POORIA API process.
+- Ten runnable `.pooria` examples for implemented capabilities and a TCP integration test that runs an actual POORIA API process.
 - Compatibility, architecture, installation, feature-status, security, subsystem, contribution, and repository policy documentation.
 
 ## 2. Repository structure
 
-- `src/` — POORIA modules: `Native.por`, `Cli.por`, `Http.por`, `Response.por`, `Router.por`, `Middleware.por`, `Container.por`, `Events.por`, `Validation.por`, `Security.por`, and `Template.por`.
+- `src/` — POORIA modules: `Native.pooria`, `Cli.pooria`, `Http.pooria`, `Response.pooria`, `Router.pooria`, `Middleware.pooria`, `Container.pooria`, `Events.pooria`, `Validation.pooria`, `Security.pooria`, and `Template.pooria`.
 - `runtime/pf_native.c`, `runtime/pf_native.h` — native OS/runtime boundary; policy remains in POORIA.
 - `tools/build.sh`, `tools/patch_language.py` — pinned build and native-registry integration.
-- `bin/pooria` — shell argument/bootstrap launcher; command selection is in `src/Cli.por`.
+- `bin/pooria` — shell argument/bootstrap launcher; command selection is in `src/Cli.pooria`.
 - `examples/` — ten runnable POORIA source examples documented in `EXAMPLES.md`.
-- `tests/smoke.por`, `tests/http_integration.py`, `tests/run.sh` — POORIA assertions, TCP harness, and combined upstream/PF runner.
+- `tests/smoke.pooria`, `tests/http_integration.py`, `tests/run.sh` — POORIA assertions, TCP harness, and combined upstream/PF runner.
 - Root-level subsystem docs — including `LANGUAGE_COMPATIBILITY.md`, `DATABASE.md`, `SECURITY.md`, `ROADMAP.md`, and others.
 - `.github/` — CI, tagged source-release workflow, issue forms, PR template; `LICENSE`, `CODEOWNERS`, `VERSION`.
 
@@ -33,7 +33,7 @@ The fetched compiler and compiled binaries live under ignored `.build/` and `bin
 
 ## 3. Architecture decisions
 
-- POORIA remains the application language: framework routing, response construction, middleware, DI, events, validation, templates, and CLI dispatch are `.por` source executed by the actual VM.
+- POORIA remains the application language: framework routing, response construction, middleware, DI, events, validation, templates, and CLI dispatch are `.pooria` source executed by the actual VM.
 - C is restricted to the native registry boundary for transport, JSON/value conversion, operating-system entropy, filesystem and process edges.
 - The compiler is fetched at an exact commit and patched deterministically rather than silently depending on an unpinned system `por`.
 - The server is deliberately synchronous, single-process, one request per connection. The parser caps headers at 64 KiB and body size at 16 MiB, rejects transfer-encoding and duplicate/malformed content lengths, and emits a managed content length/connection-close response.
@@ -68,8 +68,8 @@ Upstream POORIA suite at the pinned revision:
 
 PF suite:
 
-- `tests/smoke.por`: **29 assertions**, passed with `POR_GC_STRESS=1`.
-- All ten `.por` examples and the POORIA CLI module passed `por check`.
+- `tests/smoke.pooria`: **29 assertions**, passed with `POR_GC_STRESS=1`.
+- All ten `.pooria` examples and the POORIA CLI module passed `por check`.
 - Console examples executed successfully.
 - TCP integration passed GET with route/query decoding, POST with JSON body, 404, duplicate/malformed content-length rejection, transfer-encoding rejection, and continued service after malformed requests.
 - The POORIA CLI `help`, `check`, and full `test` commands were exercised successfully.
@@ -102,31 +102,31 @@ Requires Git, GCC or another C11 compiler, Make, Python 3, Bash, and POSIX socke
 ## 10. Example execution
 
 ```sh
-./bin/pooria run examples/hello.por
-./bin/pooria run examples/api.por
+./bin/pooria run examples/hello.pooria
+./bin/pooria run examples/api.pooria
 ```
 
 The hello app listens on `127.0.0.1:8080`; the JSON API listens on `127.0.0.1:18089`. Console examples include `core`, `json`, `named_routes`, `response`, `template`, and `validation`. `EXAMPLES.md` lists all ten and explicitly identifies the unsupported requested example categories.
 
 ## Follow-up language-readiness work
 
-The latest request targeted the separate `pooria-language` repository, while Arena has this `pooria-framework` repository checked out on a fixed active branch. I did not switch branches or claim upstream language modifications. I re-audited the pinned source in `.build/pooria-language` and added a source-evidence audit and compatibility scorecard under `docs/`, plus a real POORIA-only proof at `examples/framework-readiness/server.por`. Its live TCP integration verifies initialization, env configuration, route setup, middleware mutation, JSON response serialization, and catchable application errors. The proof and docs are now part of the PF test runner. This is meaningful framework-side validation but does not satisfy modifying compiler/runtime sources in the language repository.
+The latest request targeted the separate `pooria-language` repository, while Arena has this `pooria-framework` repository checked out on a fixed active branch. I did not switch branches or claim upstream language modifications. I re-audited the pinned source in `.build/pooria-language` and added a source-evidence audit and compatibility scorecard under `docs/`, plus a real POORIA-only proof at `examples/framework-readiness/server.pooria`. Its live TCP integration verifies initialization, env configuration, route setup, middleware mutation, JSON response serialization, and catchable application errors. The proof and docs are now part of the PF test runner. This is meaningful framework-side validation but does not satisfy modifying compiler/runtime sources in the language repository.
 
 ## Phase 2 implementation update (2026-12-15)
 
 The following scope has since been implemented and exercised in this framework checkout; this supersedes earlier statements in this report that these specific items were absent:
 
-- SQLite-only system driver through `runtime/pf_database.c` and POORIA module `src/Database.por`, using actual prepared SQLite statements and typed parameter/result conversion.
-- Explicit transactions, idempotent transactional migration runner (`src/Migrations.por`), and a validated identifier/operator query builder (`src/QueryBuilder.por`).
-- Password hash/verify wrappers in `src/Auth.por` use the system OpenSSL `EVP_PBE_scrypt` implementation and OS entropy. This is a KDF utility, not an authentication/session framework.
-- `tests/sqlite.por`, `tests/query_builder.por`, and `tests/passwords.por` are POORIA-level integration tests; `examples/database.por` is run by the full test runner.
+- SQLite-only system driver through `runtime/pf_database.c` and POORIA module `src/Database.pooria`, using actual prepared SQLite statements and typed parameter/result conversion.
+- Explicit transactions, idempotent transactional migration runner (`src/Migrations.pooria`), and a validated identifier/operator query builder (`src/QueryBuilder.pooria`).
+- Password hash/verify wrappers in `src/Auth.pooria` use the system OpenSSL `EVP_PBE_scrypt` implementation and OS entropy. This is a KDF utility, not an authentication/session framework.
+- `tests/sqlite.pooria`, `tests/query_builder.pooria`, and `tests/passwords.pooria` are POORIA-level integration tests; `examples/database.pooria` is run by the full test runner.
 
 Build now requires host SQLite 3 and OpenSSL `libcrypto` with scrypt support. See `docs/DATABASE_CONNECTIVITY.md`, `docs/AUTHENTICATION.md`, and `docs/SECURITY_STATUS.md` for APIs, constraints and remaining blockers. Persistent/secure sessions, CSRF, authn/authz, rate limiting, alternate DB backends, ORM, pooling, and production readiness remain unimplemented. The repository still pins the same upstream compiler/VM and makes no claim that the upstream POORIA language now has a general DB or crypto API.
 
 ## Current language-stack and PooriaDB integration
 
-The active `tools/build.sh` pins POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c` and PooriaDB commit `d0640e66e06a90c3f00e75f7cc6b3b77adc702b7`. The framework uses upstream `Web` and `API`, and adds the POORIA `framework/PooriaDB.por` module over a narrow C binding to the PooriaDB public API. `framework/Store.por` stores collection JSON in PooriaDB SQL tables with positional bound values, transactional monotonic IDs and ordered reads. The language project's built-in `DB` remains a distinct key-value module and is not used by the current Store. The older SQLite adapter remains compatibility-only. `examples/framework-api/server.por` is the runnable application; `DATABASE.md` and `docs/FRAMEWORK_IMPLEMENTATION.md` explain the persistence contract.
+The active `tools/build.sh` pins POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c` and PooriaDB commit `d0640e66e06a90c3f00e75f7cc6b3b77adc702b7`. The framework uses upstream `Web` and `API`, and adds the POORIA `framework/PooriaDB.pooria` module over a narrow C binding to the PooriaDB public API. `framework/Store.pooria` stores collection JSON in PooriaDB SQL tables with positional bound values, transactional monotonic IDs and ordered reads. The language project's built-in `DB` remains a distinct key-value module and is not used by the current Store. The older SQLite adapter remains compatibility-only. `examples/framework-api/server.pooria` is the runnable application; `DATABASE.md` and `docs/FRAMEWORK_IMPLEMENTATION.md` explain the persistence contract.
 
-`./tests/run.sh` passed after this integration: current language suite (659 unit, 149 package, 112 integration, 69 package-manager, 21 example, 124 spec checks; eight fuzz targets × 3,000 iterations) and retained legacy suite (496 unit, 149 package, 49 integration, 69 package-manager, 10 example checks). PooriaDB's own `make test` passed, including 60 smoke checks plus recovery/server/backup/locking checks. The new `tests/framework_pooriadb.por` exercises typed SQL values, parameterized queries, wrong-API/multi-statement rejection, transactions, verification, single-open lock, close/reopen persistence, and GC stress. Store/API integration tests passed on the actual PooriaDB file. ASan/UBSan with leak detection passed for the binding, Store, and live API integration. None of these integration tests establishes PooriaDB production readiness.
+`./tests/run.sh` passed after this integration: current language suite (659 unit, 149 package, 112 integration, 69 package-manager, 21 example, 124 spec checks; eight fuzz targets × 3,000 iterations) and retained legacy suite (496 unit, 149 package, 49 integration, 69 package-manager, 10 example checks). PooriaDB's own `make test` passed, including 60 smoke checks plus recovery/server/backup/locking checks. The new `tests/framework_pooriadb.pooria` exercises typed SQL values, parameterized queries, wrong-API/multi-statement rejection, transactions, verification, single-open lock, close/reopen persistence, and GC stress. Store/API integration tests passed on the actual PooriaDB file. ASan/UBSan with leak detection passed for the binding, Store, and live API integration. None of these integration tests establishes PooriaDB production readiness.
 
 PooriaDB is explicitly experimental. Its embedded handle is not thread-safe and assumes one writer process per file; durability, crash recovery, corruption handling, and security guarantees are not established. The language's key-value `DB` has separate capabilities and limitations. The overall framework still lacks TLS (deploy behind a trusted proxy), async/concurrency, secure sessions/cookies, CSRF, authn/authz, rate limiting, MFA and production certification. Known upstream test diagnostics are not claimed fixed.

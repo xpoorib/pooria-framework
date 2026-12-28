@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROGRAM = ROOT / "examples" / "api.por"
+PROGRAM = ROOT / "examples" / "api.pooria"
 BINARY = Path(os.environ.get("PF_POR", ROOT / "bin" / "por-pf"))
 PORT = 18089
 

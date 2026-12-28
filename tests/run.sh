@@ -10,23 +10,23 @@ NATIVE_LIBS="$("$ROOT/tools/detect-native-libs.sh") $ROOT/.build/pooria-db-curre
 make -C "$ROOT/.build/pooria-language" test PF_NATIVE_LIBS="$NATIVE_LIBS"
 POR="$ROOT/bin/por-pf"
 for file in \
-  "$ROOT/framework/Config.por" \
-  "$ROOT/framework/Framework.por" \
-  "$ROOT/framework/PooriaDBNative.por" \
-  "$ROOT/framework/PooriaDB.por" \
-  "$ROOT/framework/Store.por" \
-  "$ROOT/framework/Resources.por" \
-  "$ROOT/framework/Auth.por" \
-  "$ROOT/framework/EcosystemAPI.por" \
-  "$ROOT/examples/framework-api/server.por" \
-  "$ROOT/tests/framework_store.por" \
-  "$ROOT/tests/framework_ecosystem_api_client.por"; do
+  "$ROOT/framework/Config.pooria" \
+  "$ROOT/framework/Framework.pooria" \
+  "$ROOT/framework/PooriaDBNative.pooria" \
+  "$ROOT/framework/PooriaDB.pooria" \
+  "$ROOT/framework/Store.pooria" \
+  "$ROOT/framework/Resources.pooria" \
+  "$ROOT/framework/Auth.pooria" \
+  "$ROOT/framework/EcosystemAPI.pooria" \
+  "$ROOT/examples/framework-api/server.pooria" \
+  "$ROOT/tests/framework_store.pooria" \
+  "$ROOT/tests/framework_ecosystem_api_client.pooria"; do
   "$POR" check "$file"
 done
-"$POR" check "$ROOT/tests/passwords.por"
-"$POR" run "$ROOT/tests/passwords.por"
-POR_GC_STRESS=1 "$POR" run "$ROOT/tests/framework_pooriadb.por"
-POR_GC_STRESS=1 "$POR" run "$ROOT/tests/framework_store.por"
+"$POR" check "$ROOT/tests/passwords.pooria"
+"$POR" run "$ROOT/tests/passwords.pooria"
+POR_GC_STRESS=1 "$POR" run "$ROOT/tests/framework_pooriadb.pooria"
+POR_GC_STRESS=1 "$POR" run "$ROOT/tests/framework_store.pooria"
 python3 "$ROOT/tests/framework_api_integration.py"
 ECOSYSTEM_POR="${PF_ECOSYSTEM_POR:-$ROOT/.build/pooria-ecosystem-current/por}"
 if [[ -x "$ECOSYSTEM_POR" ]]; then

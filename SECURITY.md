@@ -7,7 +7,7 @@
 - Current HTTP/Web application bounds request headers and bodies, rejects unsupported/ambiguous framing, closes connections, and reports errors through the JSON API layer; upstream `docs/FRAMEWORK.md` records precise limits.
 - Current application configuration validates port and body-size ranges and restricts CORS origin syntax before response generation; live negative tests cover invalid values.
 - The framework adds `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer` to handled routes.
-- `framework/Auth.por` delegates password hashing to OpenSSL `EVP_PBE_scrypt`, with system-provided entropy and bounded parameters in the C extension. It is a KDF helper only; see `docs/AUTHENTICATION.md`.
+- `framework/Auth.pooria` delegates password hashing to OpenSSL `EVP_PBE_scrypt`, with system-provided entropy and bounded parameters in the C extension. It is a KDF helper only; see `docs/AUTHENTICATION.md`.
 - The current framework Store uses the experimental PooriaDB SQL engine through a narrow POORIA binding. The upstream engine documents non-thread-safe embedded handles and a one-writer-process-per-file assumption; durability/security guarantees are not established. The framework also caps JSON documents at 3400 bytes and uses bound SQL values. The older optional SQLite adapter remains a separate compatibility component, and the language's key-value `DB` is not the current Store backend.
 - The original PF HTML escaping/legacy HTTP implementation remains tested by the legacy suite.
 

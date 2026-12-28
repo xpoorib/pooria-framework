@@ -1,6 +1,6 @@
 # Configuration
 
-The current app config lives in `framework/Config.por`. It reads environment variables through the pinned POORIA `Files` module and validates values before app startup.
+The current app config lives in `framework/Config.pooria`. It reads environment variables through the pinned POORIA `Files` module and validates values before app startup.
 
 | Variable | Default | Validation / meaning |
 |---|---|---|

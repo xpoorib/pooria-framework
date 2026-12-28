@@ -12,7 +12,7 @@ fi
 if [[ "${PF_LEGACY_CLI:-0}" == "1" ]]; then
   ARGS="$(printf '%s\n' "$@")"
   export PF_ROOT="$ROOT" PF_POR="$POR" PF_CLI_ARGS="$ARGS"
-  exec "$POR" run "$ROOT/src/Cli.por"
+  exec "$POR" run "$ROOT/src/Cli.pooria"
 fi
 
 if [[ $# -eq 0 ]]; then

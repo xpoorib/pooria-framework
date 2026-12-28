@@ -5,7 +5,7 @@
 ```sh
 ./tools/build.sh
 ./bin/pooria doctor
-./bin/pooria check examples/framework-api/server.por
+./bin/pooria check examples/framework-api/server.pooria
 ./bin/pooria test
 ```
 
@@ -15,7 +15,7 @@ The build pins POORIA language commit `9260570e54ee33f0b5b4c603da2542628b23750c`
 
 ```sh
 PF_HOST=127.0.0.1 PF_PORT=8080 PF_DATABASE=./items.db \
-  ./bin/pooria serve examples/framework-api/server.por
+  ./bin/pooria serve examples/framework-api/server.pooria
 ```
 
 The example prints its bound URL. It serves `/health` and JSON CRUD routes under `/api/items`. Create a record with:
@@ -44,8 +44,8 @@ Resources.register(application, store).
 Framework.run(application).
 ```
 
-The complete example is `examples/framework-api/server.por`. Handlers and policy are POORIA code; the HTTP/API/persistent-store primitives come from the pinned official language standard library.
+The complete example is `examples/framework-api/server.pooria`. Handlers and policy are POORIA code; the HTTP/API/persistent-store primitives come from the pinned official language standard library.
 
 ## Compatibility modules
 
-The older `src/Http.por`, `src/Router.por`, and SQLite modules target the previous language compiler revision. They remain preserved and tested by `./tests/legacy-run.sh`. New application development should start from the current `framework/` modules and the `Web`, `API`, and `DB` libraries.
+The older `src/Http.pooria`, `src/Router.pooria`, and SQLite modules target the previous language compiler revision. They remain preserved and tested by `./tests/legacy-run.sh`. New application development should start from the current `framework/` modules and the `Web`, `API`, and `DB` libraries.

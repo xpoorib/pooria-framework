@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POR = Path(os.environ.get("PF_TEST_POR", ROOT / ".build" / "pooria-language" / "por")).resolve()
-SERVER = ROOT / "examples" / "framework-api" / "server.por"
+SERVER = ROOT / "examples" / "framework-api" / "server.pooria"
 
 
 def start_server(database: Path, port: int = 0, overrides=None):

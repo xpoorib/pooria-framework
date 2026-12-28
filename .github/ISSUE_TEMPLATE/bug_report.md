@@ -11,7 +11,7 @@ assignees: ""
 - POORIA commit/version:
 
 **Reproduction**
-Provide the smallest `.por` program or HTTP request that reproduces the issue.
+Provide the smallest `.pooria` program or HTTP request that reproduces the issue.
 
 **Expected behavior**
 

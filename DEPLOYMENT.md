@@ -7,7 +7,7 @@
 ```sh
 ./tools/build.sh
 PF_HOST=127.0.0.1 PF_PORT=8080 PF_DATABASE=/var/tmp/pf-items.db \
-  ./bin/pooria serve examples/framework-api/server.por
+  ./bin/pooria serve examples/framework-api/server.pooria
 ```
 
 For a reverse proxy, bind `PF_HOST` to the private interface reachable by that proxy. Binding `0.0.0.0` exposes the app on all interfaces and must be an explicit choice. Set `PF_MAX_BODY` within the enforced 1 KiB–16 MiB range. Configure CORS only when needed; do not use wildcard as a default.
