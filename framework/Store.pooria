@@ -1,5 +1,5 @@
 # Named JSON document collections over the dedicated PooriaDB SQL engine.
-# SQL values are parameter-bound through framework/PooriaDB.por; identifiers
+# SQL values are parameter-bound through framework/PooriaDB.pooria; identifiers
 # are static framework schema names. The storage engine remains experimental.
 use Binary.
 use Collections.

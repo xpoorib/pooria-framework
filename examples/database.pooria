@@ -1,4 +1,4 @@
-# Run with: ./bin/por-pf run examples/database.por
+# Run with: ./bin/por-pf run examples/database.pooria
 use "../src/Database".
 use "../src/Migrations".
 use "../src/QueryBuilder".

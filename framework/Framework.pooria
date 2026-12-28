@@ -84,5 +84,5 @@ function create(config as Config) as Application
 end
 
 function run(application as Application) as Void
-  Web.serve(application.web, application.config.host, application.config.port).
+  Web.serve(application.web, application.config.host, application.config.pooriat).
 end

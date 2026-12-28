@@ -43,7 +43,7 @@ end
 
 function check(args as List[Text]) as Int
   if len(args) < 2 then
-    print("pooria check: expected a .por source file").
+    print("pooria check: expected a .pooria source file").
     return 2.
   end
   return execute([por_path(), "check", args[1]]).
@@ -51,7 +51,7 @@ end
 
 function run(args as List[Text]) as Int
   if len(args) < 2 then
-    print("pooria run: expected a .por source file").
+    print("pooria run: expected a .pooria source file").
     return 2.
   end
   return execute([por_path(), "run", args[1]]).
