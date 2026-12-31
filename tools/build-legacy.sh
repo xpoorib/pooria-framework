@@ -2,7 +2,9 @@
 # Compatibility build for the original PF API that preceded POORIA's Web/API/DB stack.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LANGUAGE_REF="b6845b72c8e83d46e68509623aea11453e0ee3f2"
+# shellcheck disable=SC1091
+source "$ROOT/tools/versions.env"
+LANGUAGE_REF="$POORIA_LANGUAGE_LEGACY_REF"
 LANGUAGE_DIR="$ROOT/.build/pooria-language-legacy"
 mkdir -p "$ROOT/.build" "$ROOT/bin"
 if [[ ! -d "$LANGUAGE_DIR/.git" ]]; then

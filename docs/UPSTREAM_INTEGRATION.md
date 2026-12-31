@@ -1,46 +1,49 @@
-# Upstream project boundaries and integration decision
+# Upstream boundaries and integration decisions
 
-**Audit snapshot:** language and PooriaDB refs remain pinned as listed below; ecosystem public `main` was inspected at `e9849f0c252f5f3933d72a98d185c80434c02004`. This distinguishes the upstream repositories and records the PF-to-PooriaDB integration tested here; it does not claim the upstream projects are interchangeable or that PooriaDB is production-ready. An outbound client is live-tested against the ecosystem REST service; direct source-module/runtime interchangeability is not claimed.
+## Responsibilities
 
-## Projects and responsibilities
+| Project | Owns | PF relationship |
+|---|---|---|
+| [`pooria-api`](https://github.com/xpoorib/pooria-api) / [`pooria-language`](https://github.com/xpoorib/pooria-language) | POORIA compiler/runtime, standard modules including `Web` and `API`, generic `App`, and the language API service/client under `api/`. The two public repository refs inspected for this audit resolved to the same commit. | PF builds against an exact `pooria-language` commit recorded in `tools/versions.env` and composes its actual `Web`/`API` modules. PF does not copy the API service or its client, or replace `App`. |
+| [`pooria-web`](https://github.com/xpoorib/pooria-web) | Full-stack web product: its own WebApp framework, pages/HTML, forms, sessions/auth, browser runtime, and web-app CLI/lifecycle. | A separate product/runtime. PF does not vendor its router, forms, sessions, or page stack. `pooria-web` itself pins and consumes parts of PF's database adapter; that direction does not make its runtime a PF dependency. |
+| [`pooria-db`](https://github.com/xpoorib/pooria-db) | Experimental native SQL engine and C API. | PF pins this engine and provides a narrow native bridge plus POORIA wrapper. This integration is experimental; no durability/production claim is made. |
+| `pooria-framework` (this repository) | PF-specific configuration, middleware policy, a JSON document collection abstraction over the pinned PooriaDB adapter, schema validation for those resources, and legacy compatibility modules/tests. | A thin application/storage layer, not another general HTTP server, API service, or full-stack page framework. |
 
-| Project | Audited source | What it supplies | What it does not mean here |
-|---|---|---|---|
-| [`pooria-language`](https://github.com/xpoorib/pooria-language) | Pinned by this repository at `9260570e54ee33f0b5b4c603da2542628b23750c` | POORIA compiler/runtime and standard-library `Web`, `API`, and `DB` modules. `DB` is persistent page-backed key/value storage with transactions and locking. | `DB` is not SQL, SQLite, or the separately maintained PooriaDB engine. Its own database guide explicitly describes it as not a production DBMS. |
-| [`pooria-ecosystem`](https://github.com/xpoorib/pooria-ecosystem) | Public `main` inspected at `e9849f0c252f5f3933d72a98d185c80434c02004`; API service merged in PR #3 (`6bfc857315c345537f791a6e1e0ecb49da8bfbfe`), PooriaDB module merged in PR #4 | A separate POORIA distribution with its own `App`, `Web`, `Database`, and native extensions. It now has a language REST service in `api/` with `{ok,data}` / `{ok,error:{code,message}}` envelopes, and a separate `PooriaDB` module alongside the unchanged SQLite-backed `Database`. | The ecosystem REST service is consumed over HTTP by `framework/EcosystemAPI.pooria`; ecosystem `App`/`Web`/`Database` and `api/envelope.pooria` are not imported as language-project modules or confused with the language's `API`/`DB`. |
-| [`pooria-db`](https://github.com/xpoorib/pooria-db) | Audited HEAD `d0640e66e06a90c3f00e75f7cc6b3b77adc702b7` | Experimental native C SQL engine with a public C API, page storage, B+ trees, WAL, and a documented subset of SQL. | It is not the language `DB` or ecosystem SQLite; the upstream engine itself does not ship a POORIA-language binding. This framework now supplies its own narrow experimental adapter. PooriaDB's README says the engine is not production-ready. |
-| This framework | Current branch source | POORIA modules that add configuration/bootstrap and schema-driven CRUD resources over the language project's `Web`/`API`, an optional outbound client for the ecosystem REST service, and a POORIA native adapter to the pinned PooriaDB engine for persistent SQL-backed collections. | The binding and engine are experimental; the collection layer is a thin JSON document mapping, not a full ORM or production database. The ecosystem client depends on a reachable service and system `curl`. |
+## Dependency policy
 
-## Compatibility findings
+The build pins the current language runtime, the PooriaDB engine, and a separate legacy compiler revision in [`tools/versions.env`](../tools/versions.env). Build scripts fetch these exact commits instead of tracking `main`. PF does not currently build against the standalone `pooria-api` service or `pooria-web` product, so their refs are intentionally not runtime pins here. Observed public heads at this audit were:
 
-### Language Web/API → this framework: current, tested integration
+- `pooria-api`: `2ce1222c1a1d914084a2bb44d1a72ec1e248c0c5`
+- `pooria-language`: `c346c1c121d65733a61b16bea3baedefc8c06f7f` (same public HEAD observed for `pooria-api`)
+- `pooria-web`: `6e078d6813cb80e60f6b60bc7ad7d3bef6ee95a5`
+- `pooria-db`: `83ab0fcf5d4c3dc734fc01d46340f03b3b44e080`
 
-`framework/Resources.pooria` builds routes with the language `Web`/`API` modules. The language `DB` remains available upstream but is not used by the current `Store`.
+These observed heads are not silently substituted for the tested pins. A pin upgrade requires an explicit compatibility review of compiler/VM hooks, module signatures, engine behavior, and full test suite results. `tools/patch_language.py` applies private-ABI runtime hooks and a narrowly scoped test-helper fix to the pinned checkout; it is not a stable extension ABI. Its import resolver patch adds `.pooria` only after `.por`, with a regression test for both fallback and precedence. Its package-test patch replaces warning-prone temporary path formatting with explicit bounds checking; the long-`TMPDIR` test confirms fallback to another candidate root.
 
-### PooriaDB → framework: current, experimental integration
+## Module and lifecycle boundaries
 
-This repository now builds a native binding to the separately maintained PooriaDB C API and exposes a POORIA wrapper in `framework/PooriaDB.pooria`. `framework/Store.pooria` stores namespaced JSON records and monotonically increasing IDs in SQL tables using bound values and transactions. The exact PooriaDB source revision is pinned in `tools/build.sh`. The binding does not make PooriaDB production-ready, and it does not alter the language project's built-in `DB` or ecosystem's SQLite `Database`.
+- `framework/Framework.pooria` composes `Web.app`, `Web.serve`, and `API` helpers. HTTP parsing, routing primitives, middleware execution, and response construction remain upstream.
+- `framework/Middleware.pooria` owns only PF policy: security response headers and the mapping of recognized framework errors. Unknown runtime/database/IO/crypto errors return a generic 500. Request access logging is upstream `Web` logging, not a second PF logger.
+- `framework/Resources.pooria` defines the specialized layer between HTTP handlers and PF `Store`: schema allowlists, scalar field checks, IDs, and CRUD routes for named collections. It is not a general forms/validation framework or API service.
+- `framework/PooriaDB*.pooria`, `runtime/pf_pooriadb.c`, and `framework/Store.pooria` own the experimental embedded-engine bridge and collection representation. The language `DB` and the `pooria-api`/`pooria-web` database abstractions are separate products/backends.
+- `src/` plus the legacy native SQLite path are retained for compatibility only; new current-stack features should not be added there by default.
+- `Framework.run` is blocking and has no graceful stop hook. Callers that use `Store` outside the permanent server lifecycle must close handles explicitly. Native process-exit cleanup is only a final safety net.
 
-### Ecosystem API → this framework: live HTTP client plus matching envelopes
+## Overlap decisions
 
-The ecosystem's `api/envelope.pooria` and `api/client.pooria` (service merged in PR #3, merge commit `6bfc857315c345537f791a6e1e0ecb49da8bfbfe`) define `{ok,data}` and `{ok,error:{code,message}}`, with 400 bad requests, 422 validation, 404 resource errors, and generic 5xx responses. PF's `framework/EcosystemAPI.pooria` is a real outbound POORIA HTTP client for those service routes: it calls health/version/modules, program CRUD, compile checks, run jobs, and run history using the pinned language `HTTP` module. A live integration driver starts the actual ecosystem `api/server.pooria` and verifies create/list/read/update/delete, 404 and 501 responses over HTTP. Separately, PF's own server maps its resource validation/errors to the same envelope contract.
+The previous PF branch contained `framework/EcosystemAPI`, which duplicated `pooria-api`'s own language client and copied its service endpoint surface. That client and its cross-repository test were removed in this audit: callers needing the language API should use the API project's client. PF retains only the envelope/status policy needed by PF's own resource handlers.
 
-This verifies the REST contract across the two built distributions, not source-module or runtime interchangeability. The ecosystem API service, `App`, and SQLite `Database` remain in their own repository. Its separate PooriaDB module (merged PR #4) is not used by this client. Transport errors (DNS, timeout, connection failures) propagate from `HTTP`; system `curl` is required by that upstream HTTP client. PF's own unhandled transport-generated 404/405/413 responses remain those of the pinned language Web server.
+The older `src/Http.pooria` and `src/Router.pooria` remain because they are part of the retired API compatibility suite. They are not used by `framework/Framework.pooria`; new HTTP primitives belong in POORIA `Web`, and page/session/forms work belongs in `pooria-web`.
 
-### PooriaDB integration limits
+## Remaining gaps
 
-The framework binding owns a bounded set of embedded handles, maps Nil/Bool/Int/finite Num/Text values, returns bounded row maps, translates C errors to catchable POORIA database errors, and exposes transactions and verification. Before calling the engine, the `query` guard checks that the first keyword is `SELECT` (skipping leading whitespace/comments), so passing a mutation cannot execute before rejection; `execute` rejects SELECT. The engine's own SQL parser still determines which syntax is actually supported. The engine still has a limited SQL subset, embedded handles are not thread-safe, and one writer process per file is assumed. The framework's 3400-byte JSON document limit is deliberately retained for now. The binding is not a POORIA-language upstream API and is not an ecosystem SQLite backend. PooriaDB remains explicitly experimental; do not present it as production-ready.
+- The current PF stack is synchronous and blocking; no graceful application shutdown callback or generic lifecycle hooks are provided.
+- There is no first-party structured logger, request-ID middleware, auth/session/CSRF/authorization stack, or OpenAPI generator in the current PF stack. `framework/Auth.pooria` is only a password-KDF wrapper.
+- PF's Store is a small JSON document mapping over an experimental SQL engine, not a full ORM or general migration/model system.
+- Direct module/runtime interchangeability with `pooria-api` or `pooria-web` is not tested or claimed. Only the language modules named by the build pin are consumed.
+- The build's native hook is coupled to private compiler/runtime internals. There is no stable upstream extension ABI; pin upgrades may require hook changes.
 
-## Integration decision and safeguards
+## Validation evidence
 
-1. Use the language project's `Web`/`API` for the HTTP/API layer and the framework's POORIA `PooriaDB` wrapper as its current SQL persistence backend. Keep the built-in language key-value `DB` accurately distinguished.
-2. Keep the optional SQLite code under `src/` labeled as the older PF compatibility adapter. It is neither the ecosystem's `Database` module nor the PooriaDB binding.
-3. Build PooriaDB from the pinned upstream source instead of copying/reimplementing its engine. The POORIA bridge is intentionally narrow and covered by native-to-POORIA and end-to-end API tests.
-4. Keep capability and deployment statements experimental. Expand engine/durability claims only after independent compatibility, crash/recovery, concurrency, and security validation; this integration does not supply those guarantees.
-
-## Validation performed for this audit
-
-- Inspected the pinned language modules and their database/API guides, the ecosystem `lib/Database.pooria`, `lib/App.pooria`, backend interface and `ext/db_ext.c`, and PooriaDB's public header and transaction implementation.
-- Built the ecosystem repository successfully with its default SQLite/TLS configuration. This was a build check, not its full test suite.
-- Ran PooriaDB's `make test`: smoke reported **60 checks, 0 failures**; recovery, server authentication/permissions, backup, and locking tests passed.
-- The framework pins and builds PooriaDB, runs native binding tests (including under GC stress), exercises SQL-backed Store rollback/reopen behavior, and drives its own HTTP CRUD integration across process restart. Separately, `tests/framework_ecosystem_api_integration.py` starts the built ecosystem service and verifies PF's outbound HTTP client against its live API. This does not validate ecosystem `App`/database module imports, the whole ecosystem test suite, or PooriaDB production readiness.
+- `./tests/run.sh` is the complete local framework suite: legacy compatibility tests, pinned language tests, current framework source checks, POORIA database/store tests, configuration/error middleware regressions, and the live PF HTTP API integration.
+- PooriaDB remains explicitly experimental. Passing PF tests validate this adapter path, not crash consistency, multi-process concurrency, or production readiness.

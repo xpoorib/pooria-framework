@@ -6,7 +6,7 @@ POORIA Framework (PF) is a POORIA-first application framework in this repository
 
 ## Requirements and build
 
-Linux/POSIX, Git, a C11 compiler, Make, Python 3, pthreads, SQLite 3, and OpenSSL `libcrypto` (the latter two remain dependencies of the legacy compatibility bridge). `curl` is also required at runtime when using the optional outbound ecosystem API client. The build fetches pinned POORIA language and PooriaDB source into ignored `.build/`; it does not vendor their sources in this framework repository.
+Linux/POSIX, Git, a C11 compiler, Make, Python 3, pthreads, SQLite 3, and OpenSSL `libcrypto` (SQLite and OpenSSL remain dependencies of the legacy compatibility bridge; OpenSSL also backs the current password-KDF helper). The build fetches the exact POORIA language and PooriaDB revisions in `tools/versions.env` into ignored `.build/`; it does not vendor their sources in this framework repository.
 
 ```sh
 ./tools/build.sh
@@ -34,7 +34,7 @@ Endpoints:
 - `DELETE /api/items/:id`
 - `GET/POST/PUT/DELETE /api/notes[/:id]` — demonstrates independent typed schema fields
 
-Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). The current `Store` persists framework collections in PooriaDB tables through the POORIA `PooriaDB` module and a small native binding; it is a thin document layer, not a full ORM. PooriaDB is separately maintained, pinned by the build, and experimental. The language project's built-in `DB` remains a distinct key/value store and is not used by this `Store`. `framework/EcosystemAPI.pooria` is a real optional HTTP client for the separate `pooria-ecosystem` REST service; it does not substitute ecosystem `App` or database modules for this framework's server or Store. A separate SQLite compatibility adapter remains under the older PF API. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for repository boundaries.
+Application wiring and capabilities are documented in [`docs/FRAMEWORK_IMPLEMENTATION.md`](docs/FRAMEWORK_IMPLEMENTATION.md). The current `Store` persists framework collections in PooriaDB tables through PF's narrow POORIA/native adapter; it is a thin document layer, not a full ORM. PooriaDB is separately maintained, pinned by the build, and experimental. The language project's built-in `DB` remains distinct key/value storage and is not used by this `Store`. The generic language API service/client and full-stack `pooria-web` framework remain separate products; this repository consumes upstream `Web`/`API` modules instead of copying those services or frameworks. A separate SQLite compatibility adapter remains under the retired PF API. See [`docs/UPSTREAM_INTEGRATION.md`](docs/UPSTREAM_INTEGRATION.md) for boundaries and [`tools/versions.env`](tools/versions.env) for exact build pins.
 
 ## POORIA example
 
@@ -60,7 +60,7 @@ The actual complete server is [`examples/framework-api/server.pooria`](examples/
 
 ## Repository map
 
-- `framework/` — current app configuration, bootstrap, PooriaDB API/collections/resource routes, password helper, and optional POORIA HTTP client for the ecosystem API service.
+- `framework/` — current app configuration, bootstrap/middleware composition, PooriaDB adapter/collections, schema-defined resource routes, and password-KDF helper.
 - `src/` — compatibility modules from the original PF API and the existing native bridge declarations.
 - `runtime/` — C boundary for OS/HTTP/JSON helpers, optional legacy SQLite, OpenSSL, and the pinned PooriaDB binding.
 - `tools/build.sh` — current pinned POORIA build; `tools/build-legacy.sh` preserves the older toolchain for compatibility tests.

@@ -125,7 +125,7 @@ function create(collection as Collection, document as Map[Any, Any]) as Any
 end
 
 function replace(collection as Collection, id as Int, document as Map[Any, Any]) as Any
-  if id < 1 or get(collection, id) == nil then
+  if id < 1 then
     return nil.
   end
   if Collections.has(document, "id") then
@@ -139,24 +139,32 @@ function replace(collection as Collection, id as Int, document as Map[Any, Any])
   if len(Binary.str_bytes(body)) > 3400 then
     raise "PF store: encoded record exceeds the current 3400-byte document limit".
   end
-  PooriaDB.transaction(collection.db, function() as Any
+  # Keep the existence check and update in one transaction. The former
+  # check-before-BEGIN sequence could report success after a concurrent delete.
+  return PooriaDB.transaction(collection.db, function() as Any
+    if get(collection, id) == nil then
+      return nil.
+    end
     PooriaDB.execute(collection.db,
       "UPDATE pf_records SET body = ? WHERE collection = ? AND id = ?",
       [body, collection.name, id]).
-    return nil.
+    return record.
   end).
-  return record.
 end
 
 function delete(collection as Collection, id as Int) as Bool
-  if id < 1 or get(collection, id) == nil then
+  if id < 1 then
     return false.
   end
-  PooriaDB.transaction(collection.db, function() as Any
+  # Keep the existence check and deletion atomic w.r.t. other writers.
+  let deleted as Any be PooriaDB.transaction(collection.db, function() as Any
+    if get(collection, id) == nil then
+      return false.
+    end
     PooriaDB.execute(collection.db,
       "DELETE FROM pf_records WHERE collection = ? AND id = ?",
       [collection.name, id]).
-    return nil.
+    return true.
   end).
-  return true.
+  return Conversion.expect_bool(deleted).
 end

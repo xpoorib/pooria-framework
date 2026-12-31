@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LANGUAGE_REF="9260570e54ee33f0b5b4c603da2542628b23750c"
-POORIA_DB_REF="d0640e66e06a90c3f00e75f7cc6b3b77adc702b7"
+# Keep exact source pins in one reviewed file shared with docs/tooling.
+# shellcheck disable=SC1091
+source "$ROOT/tools/versions.env"
+LANGUAGE_REF="$POORIA_LANGUAGE_REF"
 LANGUAGE_DIR="$ROOT/.build/pooria-language"
 POORIA_DB_DIR="$ROOT/.build/pooria-db-current"
 mkdir -p "$ROOT/.build" "$ROOT/bin"

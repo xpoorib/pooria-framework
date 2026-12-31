@@ -1,0 +1,63 @@
+use API.
+use Conversion.
+use JSON.
+use Web.
+use "../framework/Middleware".
+
+function check(condition as Bool, label as Text) as Void
+  if not condition then
+    raise "framework middleware test failed: " + label.
+  end
+end
+
+let req be Request{
+  method: "POST",
+  path: "/test",
+  query: {},
+  params: {},
+  headers: {"content-type": "application/json"},
+  body: "{invalid"
+}.
+let middleware as Func be Middleware.api_errors().
+
+let validation_response as Map[Any, Any] be Conversion.expect_map(middleware(req, function(r as Request) as Map[Any, Any]
+  raise "PF VALIDATION: field 'name' is required".
+end)).
+check(validation_response["status"] == 422, "framework validation error is 422").
+let validation_body as Map[Any, Any] be Conversion.expect_map(JSON.parse(Conversion.expect_text(validation_response["body"]))).
+let validation_error as Map[Any, Any] be Conversion.expect_map(validation_body["error"]).
+check(validation_error["code"] == "validation", "validation error has canonical code").
+check(validation_error["message"] == "field 'name' is required", "validation prefix is not exposed").
+
+let api_response as Map[Any, Any] be Conversion.expect_map(middleware(req, function(r as Request) as Map[Any, Any]
+  raise "API: body must be an object".
+end)).
+check(api_response["status"] == 400, "known API bad request is 400").
+
+let json_response as Map[Any, Any] be Conversion.expect_map(middleware(req, function(r as Request) as Map[Any, Any]
+  return API.ok(API.body_object(r)).
+end)).
+check(json_response["status"] == 400, "malformed JSON is mapped to a bad request").
+
+let runtime_response as Map[Any, Any] be Conversion.expect_map(middleware(req, function(r as Request) as Map[Any, Any]
+  raise "unexpected runtime fault".
+end)).
+check(runtime_response["status"] == 500, "unknown POORIA fault is not mislabeled as client input").
+let runtime_body as Map[Any, Any] be Conversion.expect_map(JSON.parse(Conversion.expect_text(runtime_response["body"]))).
+let runtime_error as Map[Any, Any] be Conversion.expect_map(runtime_body["error"]).
+check(runtime_error["code"] == "internal", "unexpected failures use generic internal code").
+check(runtime_error["message"] == "internal server error", "internal error details are not leaked").
+
+let security as Func be Middleware.security_headers().
+let inner_errors as Func be Middleware.api_errors().
+let secured as Map[Any, Any] be Conversion.expect_map(security(req, function(r as Request) as Map[Any, Any]
+  return Conversion.expect_map(inner_errors(r, function(inner_req as Request) as Map[Any, Any]
+    raise "unexpected runtime fault".
+  end)).
+end)).
+let secured_headers as Map[Any, Any] be Conversion.expect_map(secured["headers"]).
+check(secured["status"] == 500, "outer security middleware preserves the generic error status").
+check(secured_headers["x-content-type-options"] == "nosniff", "security headers wrap error responses").
+check(secured_headers["x-frame-options"] == "DENY", "frame policy is present on error responses").
+
+print("POORIA Framework middleware tests passed").
