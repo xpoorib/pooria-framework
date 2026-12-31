@@ -4,7 +4,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$ROOT/tools/build-legacy.sh"
 NATIVE_LIBS="$("$ROOT/tools/detect-native-libs.sh")"
 make -C "$ROOT/.build/pooria-language-legacy" test PF_NATIVE_LIBS="$NATIVE_LIBS"
+TMPDIR="$(python3 -c 'print("x" * 600)')" "$ROOT/.build/pooria-language-legacy/tests/pkg"
 POR="$ROOT/bin/por-pf-legacy"
+"$ROOT/tests/import_extensions.sh" "$POR"
 export PF_POR="$POR" PF_LEGACY_CLI=1
 for file in "$ROOT/tests/smoke.pooria" "$ROOT/tests/sqlite.pooria" "$ROOT/tests/passwords.pooria" "$ROOT/tests/query_builder.pooria" "$ROOT/src/Cli.pooria" "$ROOT/src/Database.pooria" "$ROOT/src/Migrations.pooria" "$ROOT/src/QueryBuilder.pooria" "$ROOT/src/Auth.pooria" "$ROOT/examples/"*.pooria "$ROOT/examples/framework-readiness/server.pooria"; do
   "$POR" check "$file"

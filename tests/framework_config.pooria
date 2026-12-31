@@ -1,0 +1,39 @@
+use Strings.
+use "../framework/Config".
+
+function check(condition as Bool, label as Text) as Void
+  if not condition then
+    raise "framework config test failed: " + label.
+  end
+end
+
+check(Config.origin_valid(""), "empty CORS disables CORS").
+check(Config.origin_valid("*"), "wildcard origin accepted").
+check(Config.origin_valid("http://localhost"), "localhost origin accepted").
+check(Config.origin_valid("https://example.test:8443"), "HTTPS origin with valid port accepted").
+check(Config.origin_valid("https://[::1]:9443"), "compressed bracketed IPv6 origin accepted").
+check(Config.origin_valid("http://[2001:db8:0:1:2:3:4:5]"), "full eight-group IPv6 origin accepted").
+check(not Config.origin_valid("http://"), "empty host rejected").
+check(not Config.origin_valid("http://:8080"), "empty hostname before port rejected").
+check(not Config.origin_valid("http://localhost:"), "empty port rejected").
+check(not Config.origin_valid("http://localhost:0"), "port zero rejected for an origin").
+check(not Config.origin_valid("http://localhost:65536"), "port above range rejected").
+check(not Config.origin_valid("http://localhost:abc"), "non-numeric port rejected").
+check(not Config.origin_valid("http://localhost:+80"), "signed port rejected").
+check(not Config.origin_valid("http://localhost:80:90"), "multiple port separators rejected").
+check(not Config.origin_valid("https://user@example.test"), "credentials rejected").
+check(not Config.origin_valid("https://example.test/path"), "path rejected").
+check(not Config.origin_valid("https://example.test?x=1"), "query rejected").
+check(not Config.origin_valid("https://example..test"), "empty DNS label rejected").
+check(not Config.origin_valid("https://-example.test"), "leading DNS label hyphen rejected").
+check(not Config.origin_valid("https://[not-ipv6]"), "invalid bracketed address rejected").
+check(not Config.origin_valid("https://[::::]"), "empty IPv6 groups rejected").
+check(not Config.origin_valid("https://[1:2:3:4:5:6:7:8:9]"), "too many IPv6 groups rejected").
+check(not Config.origin_valid("https://[1::2::3]"), "multiple IPv6 compression markers rejected").
+check(Config.host_valid("127.0.0.1"), "IPv4 bind host accepted").
+check(Config.host_valid("localhost"), "hostname bind host accepted").
+check(not Config.host_valid(""), "empty bind host rejected").
+check(not Config.host_valid(" localhost"), "bind host whitespace rejected").
+check(not Config.host_valid("localhost\nX-Test: yes"), "bind host control characters rejected").
+
+print("POORIA Framework configuration tests passed").

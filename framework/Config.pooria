@@ -1,24 +1,147 @@
-# Typed runtime configuration for the POORIA Framework. Defaults bind only
-# to loopback; public exposure must be an explicit deployment decision.
+# Typed runtime configuration for the framework's own HTTP service.
+# Defaults are loopback-only; public exposure must be deliberate.
 use Files.
 use Strings.
 
-type Config { host as Text, port as Int, database_path as Text, max_body as Int, cors_origin as Text }
+type Config {
+  host as Text,
+  port as Int,
+  database_path as Text,
+  max_body as Int,
+  cors_origin as Text
+}
 
 function env_integer(name as Text, fallback as Int, minimum as Int, maximum as Int) as Int
   let raw as Text be Files.env_or(name, to_text(fallback)).
-  let parsed as Int be fallback.
-  let valid as Bool be false.
+  let value as Int be 0.
+  let parsed as Bool be false.
   attempt
-    set parsed to to_int(raw).
-    set valid to true.
+    set value to to_int(raw).
+    set parsed to true.
   rescue problem as Error
-    set valid to false.
+    set parsed to false.
   end
-  if not valid or parsed < minimum or parsed > maximum then
-    raise "PF configuration: " + name + " must be an integer from " + to_text(minimum) + " through " + to_text(maximum).
+  if not parsed or value < minimum or value > maximum then
+    raise "PF configuration: " + name + " must be an integer in range " + to_text(minimum) + ".." + to_text(maximum).
   end
-  return parsed.
+  return value.
+end
+
+function ascii_alnum(code as Int) as Bool
+  return (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122).
+end
+
+function dns_host_valid(host as Text) as Bool
+  let n as Int be Strings.length(host).
+  if n < 1 or n > 253 or Strings.starts_with(host, ".") or Strings.ends_with(host, ".") or Strings.contains(host, "..") then
+    return false.
+  end
+  let label_length as Int be 0.
+  let previous_hyphen as Bool be false.
+  let i as Int be 0.
+  while i < n do
+    let code as Int be Strings.ord(Strings.slice(host, i, i + 1)).
+    if code == 46 then
+      if label_length < 1 or previous_hyphen then
+        return false.
+      end
+      set label_length to 0.
+      set previous_hyphen to false.
+    else if code == 45 then
+      if label_length == 0 then
+        return false.
+      end
+      set label_length to label_length + 1.
+      set previous_hyphen to true.
+    else if ascii_alnum(code) then
+      set label_length to label_length + 1.
+      set previous_hyphen to false.
+    else
+      return false.
+    end
+    if label_length > 63 then
+      return false.
+    end
+    set i to i + 1.
+  end
+  return label_length > 0 and not previous_hyphen.
+end
+
+function valid_port(port as Text) as Bool
+  if Strings.length(port) < 1 or Strings.length(port) > 5 then
+    return false.
+  end
+  let i as Int be 0.
+  while i < Strings.length(port) do
+    let code as Int be Strings.ord(Strings.slice(port, i, i + 1)).
+    if code < 48 or code > 57 then
+      return false.
+    end
+    set i to i + 1.
+  end
+  let value as Int be 0.
+  let parsed as Bool be false.
+  attempt
+    set value to to_int(port).
+    set parsed to true.
+  rescue problem as Error
+    set parsed to false.
+  end
+  return parsed and value >= 1 and value <= 65535.
+end
+
+# Return the number of valid hexadecimal groups in one side of an IPv6
+# literal, or -1 for an empty group, invalid character, or oversized group.
+function ipv6_side_group_count(side as Text) as Int
+  if side == "" then
+    return 0.
+  end
+  let groups as Int be 0.
+  let group_length as Int be 0.
+  let i as Int be 0.
+  while i < Strings.length(side) do
+    let code as Int be Strings.ord(Strings.slice(side, i, i + 1)).
+    let hex as Bool be (code >= 48 and code <= 57) or (code >= 65 and code <= 70) or (code >= 97 and code <= 102).
+    if hex then
+      set group_length to group_length + 1.
+      if group_length > 4 then
+        return -1.
+      end
+    else if code == 58 then
+      if group_length < 1 then
+        return -1.
+      end
+      set groups to groups + 1.
+      set group_length to 0.
+    else
+      return -1.
+    end
+    set i to i + 1.
+  end
+  if group_length < 1 then
+    return -1.
+  end
+  return groups + 1.
+end
+
+# Validate the hexadecimal IPv6 form without zone IDs or embedded IPv4 tails.
+# This accepts full eight-group forms and one :: compression marker.
+function ipv6_literal_valid(host as Text) as Bool
+  if Strings.length(host) < 2 or Strings.length(host) > 39 or not Strings.contains(host, ":") then
+    return false.
+  end
+  let compression as Int be Strings.find(host, "::").
+  if compression >= 0 then
+    let suffix as Text be Strings.slice(host, compression + 2, Strings.length(host)).
+    if Strings.find(suffix, "::") >= 0 then
+      return false.
+    end
+    let left as Text be Strings.slice(host, 0, compression).
+    let left_groups as Int be ipv6_side_group_count(left).
+    let right_groups as Int be ipv6_side_group_count(suffix).
+    return left_groups >= 0 and right_groups >= 0 and left_groups + right_groups < 8.
+  end
+  return ipv6_side_group_count(host) == 8.
 end
 
 function origin_valid(origin as Text) as Bool
@@ -26,22 +149,65 @@ function origin_valid(origin as Text) as Bool
     return true.
   end
   let start as Int be 0.
-  if Strings.starts_with(origin, "https://") then
-    set start to 8.
-  else if Strings.starts_with(origin, "http://") then
+  if Strings.starts_with(origin, "http://") then
     set start to 7.
+  else if Strings.starts_with(origin, "https://") then
+    set start to 8.
   else
     return false.
   end
   if Strings.length(origin) <= start then
     return false.
   end
-  let i as Int be start.
-  while i < Strings.length(origin) do
-    let code as Int be Strings.ord(Strings.slice(origin, i, i + 1)).
-    let alpha as Bool be (code >= 65 and code <= 90) or (code >= 97 and code <= 122).
-    let digit as Bool be code >= 48 and code <= 57.
-    if not alpha and not digit and code != 45 and code != 46 and code != 58 and code != 91 and code != 93 then
+  let authority as Text be Strings.slice(origin, start, Strings.length(origin)).
+  if Strings.contains(authority, "/") or Strings.contains(authority, "?") or Strings.contains(authority, "#") or Strings.contains(authority, "@") or Strings.contains(authority, " ") or Strings.contains(authority, "\\") then
+    return false.
+  end
+
+  if Strings.starts_with(authority, "[") then
+    let closing as Int be Strings.find(authority, "]").
+    if closing <= 1 then
+      return false.
+    end
+    let ipv6 as Text be Strings.slice(authority, 1, closing).
+    if not ipv6_literal_valid(ipv6) then
+      return false.
+    end
+    let suffix as Text be Strings.slice(authority, closing + 1, Strings.length(authority)).
+    if suffix == "" then
+      return true.
+    end
+    if not Strings.starts_with(suffix, ":") then
+      return false.
+    end
+    return valid_port(Strings.slice(suffix, 1, Strings.length(suffix))).
+  end
+
+  let colon as Int be Strings.find(authority, ":").
+  let host as Text be authority.
+  if colon >= 0 then
+    if Strings.find(Strings.slice(authority, colon + 1, Strings.length(authority)), ":") >= 0 then
+      return false.
+    end
+    set host to Strings.slice(authority, 0, colon).
+    if not valid_port(Strings.slice(authority, colon + 1, Strings.length(authority))) then
+      return false.
+    end
+  end
+  return dns_host_valid(host).
+end
+
+# Bind hosts are passed to the upstream transport resolver. This deliberately
+# rejects empty/oversized and whitespace/control-bearing inputs, but leaves
+# address resolution to the actual listen call.
+function host_valid(host as Text) as Bool
+  if Strings.length(host) < 1 or Strings.length(host) > 255 or Strings.trim(host) != host then
+    return false.
+  end
+  let i as Int be 0.
+  while i < Strings.length(host) do
+    let code as Int be Strings.ord(Strings.slice(host, i, i + 1)).
+    if code <= 32 or code == 127 then
       return false.
     end
     set i to i + 1.
@@ -51,10 +217,22 @@ end
 
 function load() as Config
   let host as Text be Files.env_or("PF_HOST", "127.0.0.1").
+  if not host_valid(host) then
+    raise "PF configuration: PF_HOST must be a non-empty bind address of at most 255 characters without whitespace or control characters".
+  end
   let database_path as Text be Files.env_or("PF_DATABASE", Files.join(Files.temp_dir(), "pooria-framework.pdb")).
+  if Strings.length(database_path) < 1 or Strings.length(database_path) > 4096 then
+    raise "PF configuration: PF_DATABASE must be a path of 1..4096 characters".
+  end
   let origin as Text be Files.env_or("PF_CORS_ORIGIN", "").
   if not origin_valid(origin) then
-    raise "PF configuration: PF_CORS_ORIGIN must be *, or an HTTP(S) origin without path, credentials, or control characters".
+    raise "PF configuration: PF_CORS_ORIGIN must be *, or an HTTP(S) origin with a valid DNS host or bracketed hexadecimal IPv6 literal and optional numeric port, without path, credentials, query, or fragment".
   end
-  return Config{host: host, port: env_integer("PF_PORT", 0, 0, 65535), database_path: database_path, max_body: env_integer("PF_MAX_BODY", 1048576, 1024, 16777216), cors_origin: origin}.
+  return Config{
+    host: host,
+    port: env_integer("PF_PORT", 0, 0, 65535),
+    database_path: database_path,
+    max_body: env_integer("PF_MAX_BODY", 1048576, 1024, 16777216),
+    cors_origin: origin
+  }.
 end

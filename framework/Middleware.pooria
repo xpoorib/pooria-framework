@@ -1,0 +1,65 @@
+# Framework middleware adapters. HTTP transport/routing and API response
+# constructors remain owned by the pinned POORIA Web/API standard modules.
+use API.
+use Conversion.
+use Strings.
+use Web.
+
+# Response hardening only; this is not a complete security policy.
+function security_headers() as Func
+  return function(req as Request, next as Func) as Map[Any, Any]
+    let response as Map[Any, Any] be Conversion.expect_map(next(req)).
+    Web.add_header(response, "x-content-type-options", "nosniff").
+    Web.add_header(response, "x-frame-options", "DENY").
+    Web.add_header(response, "referrer-policy", "no-referrer").
+    return response.
+  end.
+end
+
+function known_error(status as Int, code as Text, message as Text) as Map[Any, Any]
+  return API.fail(status, code, message).
+end
+
+# Convert only known client/domain errors to client statuses. Generic POORIA
+# faults, database/IO/crypto errors, and unknown kinds are server failures;
+# never label an arbitrary runtime fault as a client 400 or leak its details.
+function api_errors() as Func
+  return function(req as Request, next as Func) as Map[Any, Any]
+    attempt
+      return Conversion.expect_map(next(req)).
+    rescue problem as Error
+      let message as Text be problem.message.
+      if problem.kind == "json" then
+        return API.bad_request("invalid JSON body: " + message).
+      end
+      if Strings.starts_with(message, "PF VALIDATION: ") then
+        return known_error(422, "validation", Strings.slice(message, 15, Strings.length(message))).
+      end
+      if Strings.starts_with(message, "API: ") then
+        return API.bad_request(Strings.slice(message, 5, Strings.length(message))).
+      end
+      if problem.kind == "validation" then
+        return known_error(422, "validation", message).
+      end
+      if problem.kind == "unauthorized" then
+        return known_error(401, "unauthorized", message).
+      end
+      if problem.kind == "forbidden" then
+        return known_error(403, "forbidden", message).
+      end
+      if problem.kind == "not_found" then
+        return known_error(404, "not_found", message).
+      end
+      if problem.kind == "conflict" then
+        return known_error(409, "conflict", message).
+      end
+      if problem.kind == "rate_limited" then
+        return known_error(429, "rate_limited", message).
+      end
+      if problem.kind == "unsupported" then
+        return known_error(501, "unsupported", message).
+      end
+      return API.fail(500, "internal", "internal server error").
+    end
+  end.
+end
